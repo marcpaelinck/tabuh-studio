@@ -44,6 +44,8 @@ export default function EditorWindow({
     // Insert/overwrite typing mode (global editor state). Selector-scoped so the toolbar
     // doesn't re-render on unrelated editor-state changes (e.g. selection updates).
     const { overwriteMode, setOverwriteMode } = useEditorStateStore()
+    // Auto-octave typing mode (global editor state).
+    const { autoOctave, setAutoOctave } = useEditorStateStore()
     // Show/hide the read-only expanded-notation preview under the cursor line.
     const { showExpansion, setShowExpansion } = useEditorStateStore()
     const { setEditorCursorFunction } = usePlaybackFunctionStore()
@@ -234,6 +236,20 @@ export default function EditorWindow({
                                             onChange={(checked) => setOverwriteMode(checked)}
                                             checkedChildren="OVR"
                                             unCheckedChildren="INS"
+                                        />
+                                    </div>
+                                </Tip>
+                            )}
+                            {editorView === 'compact' && (
+                                <Tip tip="Auto-octave: choose a typed tone's octave from its neighbouring notes">
+                                    <div className="flex items-center gap-2" data-tour="editor-auto-octave">
+                                        <Text size="sm">Octave:</Text>
+                                        <Toggle
+                                            size="sm"
+                                            checked={autoOctave}
+                                            onChange={(checked) => setAutoOctave(checked)}
+                                            checkedChildren="AUTO"
+                                            unCheckedChildren="OFF"
                                         />
                                     </div>
                                 </Tip>

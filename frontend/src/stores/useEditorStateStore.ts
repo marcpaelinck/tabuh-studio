@@ -68,6 +68,9 @@ const MAX_HISTORY = 200
 interface EditorStateStore {
     /** Insert (false, default) vs. overwrite (true) typing mode. Session-scoped. */
     overwriteMode: boolean
+    /** Auto-octave typing: when on, a typed melodic tone's octave is chosen from its neighbours
+     *  (see componentlogic/editor/autoOctave.ts). Session-scoped, default off. */
+    autoOctave: boolean
     /** Show the read-only expanded-notation preview under the cursor line (default true). */
     showExpansion: boolean
     /** Last internally copied/cut notation, as text (also mirrored to the OS clipboard). */
@@ -81,6 +84,8 @@ interface EditorStateStore {
 
     toggleOverwrite: () => void
     setOverwriteMode: (on: boolean) => void
+    toggleAutoOctave: () => void
+    setAutoOctave: (on: boolean) => void
     setShowExpansion: (on: boolean) => void
     setClipboard: (text: string | null) => void
     setSelection: (selection: EditorSelection | null) => void
@@ -95,7 +100,8 @@ interface EditorStateStore {
 
 export const useEditorStateStore: UseBoundStore<StoreApi<EditorStateStore>> = create((set, get) => ({
     overwriteMode: false,
-    showExpansion: true,
+    autoOctave: true,
+    showExpansion: false,
     clipboard: null,
     selection: null,
     undoStack: [],
@@ -103,6 +109,8 @@ export const useEditorStateStore: UseBoundStore<StoreApi<EditorStateStore>> = cr
 
     toggleOverwrite: () => set((s) => ({ overwriteMode: !s.overwriteMode })),
     setOverwriteMode: (on) => set({ overwriteMode: on }),
+    toggleAutoOctave: () => set((s) => ({ autoOctave: !s.autoOctave })),
+    setAutoOctave: (on) => set({ autoOctave: on }),
     setShowExpansion: (on) => set({ showExpansion: on }),
     setClipboard: (text) => set({ clipboard: text }),
     setSelection: (selection) => set({ selection }),

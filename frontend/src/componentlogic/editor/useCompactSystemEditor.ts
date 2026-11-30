@@ -33,6 +33,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { registerEditor, useEditorStateStore, type EditorRestorer } from '../../stores/useEditorStateStore'
 import { useShowMessage } from '../useShowMessage'
 import { castGroupToSolo, type CastingInstruction } from '../castingRulesManager'
+import { autoOctaveChar } from './autoOctave'
 import {
     applyString,
     changeOctave,
@@ -45,6 +46,7 @@ import {
     overwriteChar,
     overwriteString,
     overwriteSymbol,
+    setModifier,
     typeChar,
     type EditorStaffState
 } from './inputStateMachine'
@@ -403,6 +405,10 @@ export function useCompactSystemEditor({
             const sel = selectionRange(st0)
             const over = useEditorStateStore.getState().overwriteMode && !sel
             const shift = e.shiftKey
+            // Auto-octave typing state (applied in the `insertChar` case below). `editPositions` gives the
+            // current line's instrument range; the octave itself is computed from the pre-insert symbols.
+            const autoOctaveOn = useEditorStateStore.getState().autoOctave
+            const editPositions = st0.lines[st0.cursor.line]?.positions ?? []
             switch (action.type) {
                 // Cursor moves are pure — safe to run inside a functional setState.
                 case 'cursorLeft':
@@ -451,9 +457,17 @@ export function useCompactSystemEditor({
                     runEdit(sel ? (s) => s : deleteRight)
                     break
                 case 'insertChar':
-                    runEdit((s) =>
-                        over ? overwriteChar(s, e.key, COMPACT_POSITION) : typeChar(s, e.key, COMPACT_POSITION)
-                    )
+                    runEdit((s) => {
+                        const base = over ? overwriteChar(s, e.key, COMPACT_POSITION) : typeChar(s, e.key, COMPACT_POSITION)
+                        if (!autoOctaveOn) return base
+                        // Auto-octave: `typeChar`/`overwriteChar` only take one character, so the chosen
+                        // octave is applied downstream — compute it from the pre-insert state `s` and set
+                        // it on the just-typed note (now left of the cursor in `base`). `autoOctaveChar`
+                        // self-guards (null for non-tones / empty stave / single-octave instruments), and
+                        // returns '' for octave 0, which needs no modifier.
+                        const octaveChar = base !== s ? autoOctaveChar(e.key, editPositions, s.symbols, s.cursorIndex, over) : null
+                        return octaveChar ? setModifier(base, octaveChar, COMPACT_POSITION) : base
+                    })
                     break
                 case 'insertSymbol':
                     if (action.value)
