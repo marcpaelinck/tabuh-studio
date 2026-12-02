@@ -149,7 +149,7 @@ export function useScoreReader(source: 'database' | 'file'): {
             // MIDI and PDF export need the object notation (objNotation) / groups, so they use
             // the original score; the JSON/DB paths use a stripped clone.
             if (destination == 'midifile') return await saveScoreToMidiFile(score)
-            if (destination == 'pdffile') return await saveScoreToPdfFile(score)
+            if (destination == 'pdffile') return await openScoreAsPdf(score)
             // Create a copy of the score object and remove the object versions of the notation
             const scoreNoObject = structuredClone(score)
             scoreNoObject?.systems.forEach((system) => {
@@ -391,8 +391,10 @@ export function useScoreReader(source: 'database' | 'file'): {
         ])
     }
 
-    // Exports the score as a formatted notation PDF (compact grouped notation).
-    async function saveScoreToPdfFile(score: Score | undefined): Promise<boolean> {
+    // Exports the score as a formatted notation PDF (compact grouped notation) and opens it in a new
+    // browser tab, whose built-in PDF viewer lets the user download / print it. Falls back to saving the
+    // file directly if the browser blocks the pop-up.
+    async function openScoreAsPdf(score: Score | undefined): Promise<boolean> {
         if (!score) return false
         const [{ buildPdfModel }, { generatePdf }] = await Promise.all([
             import('./export/pdfModel'),
@@ -400,7 +402,18 @@ export function useScoreReader(source: 'database' | 'file'): {
         ])
         const model = buildPdfModel(score)
         const bytes = (await generatePdf(model)) as BlobPart
-        return saveToLocalFile(bytes, `${fileStem(score)}.pdf`, 'application/pdf', '.pdf', 'PDF document')
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
+        const win = window.open(url, '_blank')
+        if (!win) {
+            // Pop-up blocked — fall back to the save-to-disk flow so the export still works.
+            const ok = await saveToLocalFile(bytes, `${fileStem(score)}.pdf`, 'application/pdf', '.pdf', 'PDF document')
+            URL.revokeObjectURL(url)
+            return ok
+        }
+        // The blob URL can't be revoked immediately (the new tab still needs to load it); revoke once it
+        // has had time to render.
+        setTimeout(() => URL.revokeObjectURL(url), 60_000)
+        return true
     }
 
     async function loadScoreListFromDb() {

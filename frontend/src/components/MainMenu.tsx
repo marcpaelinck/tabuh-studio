@@ -342,10 +342,10 @@ export function MainMenu({
                     Export MIDI...
                 </NavItemTip>
                 <NavItemTip
-                    tip="Export a PDF version of the score's notation"
+                    tip="View a PDF version of the score's notation"
                     className="text-xs"
                     eventKey="file-export-pdf">
-                    Export PDF...
+                    View/Save PDF...
                 </NavItemTip>
             </Nav.Menu>
             <Nav.Menu
