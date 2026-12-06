@@ -153,3 +153,9 @@ Initial release
 - `Fixed` Editor: when kempli is off, kempli lines are now gray instead of colored.
 - `Fixed` Corrected incorrect spacing of 'illegal' note symbol (question mark inside diamond shape).
 - `Fixed` Fixed FE compiler warnings (unused variables, unrecognized CSS pweude-element, large chunks)
+
+## 1.1.19 2026-12-06
+
+- `Added` Automatic octave assignment based on surrounding notes.
+- `Changed` PDF export now opens in new tab in browser.
+- `Fixed` Fixed incorrect norot sangsih kotekan pattern.
