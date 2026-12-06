@@ -339,18 +339,19 @@ function norotPattern(
         return symbolArrayToNoteArray(patterns.norot.patterns[position]![currTone][norotType].ngubeng, position)
     }
 
-    // Majalan: derive the first pattern note from the previous norot basenote (if any)
-    let firstNote: NoteSymbol
-    if (beatIdx === 0 && noteIdx === 0) {
-        firstNote = patterns.norot.patterns[position]![currTone][norotType].basenote // on GIR
-    } else if (prevNorotNote) {
-        const prevTone = prevNorotNote.symbol.pitch + prevNorotNote.symbol.octave
-        firstNote = patterns.norot.patterns[position]![prevTone][norotType].basenote
-    } else {
-        firstNote = '.' // start of a norot sequence
+    /** Majalan: derive the first pattern note from the previous norot basenote (if any) */
+    let majalan = patterns.norot.patterns[position]![currTone][norotType].majalan
+    if (majalan[0] === '?') {
+        let firstNote: NoteSymbol
+        if (beatIdx === 0 && noteIdx === 0) {
+            firstNote = patterns.norot.patterns[position]![currTone][norotType].basenote // on GIR
+        } else if (prevNorotNote) {
+            const prevTone = prevNorotNote.symbol.pitch + prevNorotNote.symbol.octave
+            firstNote = patterns.norot.patterns[position]![prevTone][norotType].basenote
+        } else {
+            firstNote = '.' // start of a norot sequence
+        }
+        majalan = majalan.toSpliced(0, 1, firstNote)
     }
-    return symbolArrayToNoteArray(
-        patterns.norot.patterns[position]![currTone][norotType].majalan.toSpliced(0, 1, firstNote),
-        position
-    )
+    return symbolArrayToNoteArray(majalan, position)
 }
