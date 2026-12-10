@@ -194,6 +194,7 @@ export interface ScoreListItem {
     uuid: string
     instrument_set: string
     owner_email: string
+    owner_name: string
     created_at: string
     /** Ids of the music groups whose repertoire includes this score. */
     groups: number[]

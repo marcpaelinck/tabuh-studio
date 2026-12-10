@@ -28,6 +28,7 @@ router.get('/', async (_req, res: Response) => {
          s.instrument_set,
          s.created_at,
          u.email AS owner_email,
+         TRIM(CONCAT(u.first_name, ' ', u.last_name)) AS owner_name,
          s.uuid,
          JSON_UNQUOTE(JSON_EXTRACT(s.content, '$.notationversion')) AS notationversion,
          (SELECT JSON_ARRAYAGG(gs.group_id) FROM group_scores gs WHERE gs.score_id = s.id) AS \`groups\`
@@ -117,18 +118,20 @@ router.patch(
     validate(scoreUpdateSchema.partial()),
     async (req: AuthenticatedRequest, res: Response) => {
         try {
-            // Verify ownership or explicit permission
-            const [check] = await pool.query<RowDataPacket[]>(
-                `SELECT 1 FROM scores s
+            // Admins may edit any score. Otherwise verify ownership or explicit edit permission.
+            if (req.user!.role !== 'admin') {
+                const [check] = await pool.query<RowDataPacket[]>(
+                    `SELECT 1 FROM scores s
          LEFT JOIN score_permissions sp
            ON sp.score_id = s.id AND sp.user_id = ? AND sp.can_edit = 1
          WHERE s.uuid = ?
            AND (s.owner_id = ? OR sp.user_id IS NOT NULL)`,
-                [req.user!.id, req.params.uuid, req.user!.id]
-            )
-            if (!check[0]) {
-                res.status(403).json({ error: 'Not allowed to edit this score' })
-                return
+                    [req.user!.id, req.params.uuid, req.user!.id]
+                )
+                if (!check[0]) {
+                    res.status(403).json({ error: 'Not allowed to edit this score' })
+                    return
+                }
             }
 
             const { title, instrument_set, content } = req.body

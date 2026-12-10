@@ -65,7 +65,9 @@ function toScoreInfo(item: ScoreListItem): ScoreInfo {
         uuid: item.uuid,
         instrumentgroup: item.instrument_set,
         notationversion: (item as any).notationversion ?? '',
-        groups: item.groups ?? []
+        groups: item.groups ?? [],
+        ownerEmail: item.owner_email,
+        ownerName: item.owner_name
     }
 }
 

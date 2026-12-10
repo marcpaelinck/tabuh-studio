@@ -1,7 +1,7 @@
 # TODO / design — score edit permissions, admin edit-all, and owner display
 
-**Status:** deferred, for future implementation. Captures a new feature plus a small authorization change
-and a UI addition, all around *who may update a score*.
+**Status:** Features 1 (admin edit-all) and 3 (owner display) are **implemented**. Feature 2
+(owner-managed sharing) is the remaining work, deferred for future implementation.
 
 ## Background (why this is needed)
 
@@ -56,7 +56,7 @@ by any authenticated user, so view-sharing is out of scope.)
 | **Manage permissions** | ✓ | ✗ | ✓ | ✗ |
 | Delete (`DELETE`) | ✓ | ✗ | *decision — see open questions* | ✗ |
 
-## Feature 1 — admins can edit all scores (backend only)
+## Feature 1 — admins can edit all scores (backend only) ✅ DONE
 
 In `PATCH /scores/:uuid`, short-circuit the ownership check for admins:
 
@@ -102,7 +102,7 @@ resolves it to a user id (404 if unknown) and adds the grant. This avoids exposi
   owner (compare to the score's owner email/id) or an admin. Everyone else sees, at most, a read-only
   "Shared with" list or nothing.
 
-## Feature 3 — show the owner in score details
+## Feature 3 — show the owner in score details ✅ DONE
 
 The score endpoints already return `owner_email` (both the list `GET /` and single
 `GET /:uuid` join `users` and select `u.email AS owner_email`; `ScoreListItem.owner_email` exists in

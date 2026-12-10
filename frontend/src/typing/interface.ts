@@ -19,6 +19,9 @@ export type ScoreInfo = {
     pdf?: string
     /** Ids of the music groups whose repertoire includes this score (empty from file source). */
     groups: number[]
+    /** Email of the score's owner (from the database; absent for file-sourced scores). */
+    ownerEmail?: string
+    ownerName?: string
 }
 
 export interface ScoreMenuOption {

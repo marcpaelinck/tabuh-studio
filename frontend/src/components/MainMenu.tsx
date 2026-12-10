@@ -265,6 +265,8 @@ export function MainMenu({
             open={scoreDialogMode !== null}
             mode={scoreDialogMode ?? 'new'}
             scoreUuid={score?.uuid}
+            ownerEmail={scoreMenuOptions.find((o) => o.objValue.uuid === score?.uuid)?.objValue.ownerEmail}
+            ownerName={scoreMenuOptions.find((o) => o.objValue.uuid === score?.uuid)?.objValue.ownerName}
             initial={
                 scoreDialogMode === 'edit' && score
                     ? { title: score.title, composer: score.composer, instrumenttype: score.instrumenttype }

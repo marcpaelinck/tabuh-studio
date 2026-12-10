@@ -37,12 +37,25 @@ interface ScoreDetailsDialogProps {
     initial?: ScoreDetailsValues
     /** The score's uuid (edit mode) — used to show which groups have it on their repertoire. */
     scoreUuid?: string
+    /** Email of the score's owner (edit mode) — shown read-only. */
+    ownerEmail?: string
+    /** Full name of the score's owner (edit mode) — shown read-only. */
+    ownerName?: string
     onClose: () => void
     /** Called with the collected values on Create/Save. In 'edit' mode instrumenttype is unchanged. */
     onSubmit: (values: ScoreDetailsValues) => void
 }
 
-export function ScoreDetailsDialog({ open, mode, initial, scoreUuid, onClose, onSubmit }: ScoreDetailsDialogProps) {
+export function ScoreDetailsDialog({
+    open,
+    mode,
+    initial,
+    scoreUuid,
+    ownerEmail,
+    ownerName,
+    onClose,
+    onSubmit
+}: ScoreDetailsDialogProps) {
     const { user } = useAuth()
     const [title, setTitle] = useState('')
     const [composer, setComposer] = useState('')
@@ -122,6 +135,12 @@ export function ScoreDetailsDialog({ open, mode, initial, scoreUuid, onClose, on
                         <div className="text-xs mb-1">Composer</div>
                         <Input value={composer} onChange={setComposer} placeholder="Composer (optional)" />
                     </div>
+                    {mode === 'edit' && ownerEmail && (
+                        <div>
+                            <div className="text-xs mb-1">Owner</div>
+                            <div className="text-sm">{ownerName ? `${ownerName} (${ownerEmail})` : ownerEmail}</div>
+                        </div>
+                    )}
                     {mode === 'edit' && user && (
                         <div>
                             <div className="text-xs mb-1">On the repertoire of</div>
