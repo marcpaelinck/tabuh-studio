@@ -249,9 +249,12 @@ export function useScoreReader(source: 'database' | 'file'): {
     }
 
     // Saves or updates the database with the Score object.
+    // NB: do NOT toggle `isLoading` here. That flag drives the editor's loading placeholder (it means
+    // "a score is being fetched to display"); using it for a save blanks the already-visible notation for
+    // the duration of the network round-trip. Save feedback, if wanted, belongs on the Save control (a
+    // dedicated `isSaving` flag), not on the editor content.
     async function saveScoreToDb(score: Score | undefined): Promise<boolean> {
         if (!score) return false
-        setIsLoading(true)
         var isSuccess = true
         try {
             // Decide create vs update by checking whether the uuid already exists.
@@ -276,8 +279,6 @@ export function useScoreReader(source: 'database' | 'file'): {
         } catch (err) {
             isSuccess = false
             console.error('Failed to save/update score to database:', err)
-        } finally {
-            setIsLoading(false)
         }
         return isSuccess
     }
