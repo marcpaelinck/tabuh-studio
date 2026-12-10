@@ -165,3 +165,7 @@ Initial release
 - `Changed` Owner name and email address are now displayed with score details.
 - `Changed` Admin role can now update any score.
 - `Fixed` Edit screen no longer blanks when saving a score to the database.
+
+## 1.1.21 2026-12-10
+
+- `Changed` Score details only show email address if user is logged in as editor or admin

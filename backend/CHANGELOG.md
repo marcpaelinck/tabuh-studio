@@ -36,3 +36,7 @@ Initial release
 
 - `Added` score API return owner name next to email address
 - `Added` admin role can now update any score
+
+## 1.1.4 2026-12-10
+
+- `Changed` score API only returns email address if user is logged in as editor or admin
