@@ -41,6 +41,8 @@ interface ScoreDetailsDialogProps {
     ownerEmail?: string
     /** Full name of the score's owner (edit mode) — shown read-only. */
     ownerName?: string
+    /** Whether to reveal the owner's email (editor/admin only). The name is always shown. */
+    showOwnerEmail?: boolean
     onClose: () => void
     /** Called with the collected values on Create/Save. In 'edit' mode instrumenttype is unchanged. */
     onSubmit: (values: ScoreDetailsValues) => void
@@ -53,6 +55,7 @@ export function ScoreDetailsDialog({
     scoreUuid,
     ownerEmail,
     ownerName,
+    showOwnerEmail,
     onClose,
     onSubmit
 }: ScoreDetailsDialogProps) {
@@ -135,10 +138,16 @@ export function ScoreDetailsDialog({
                         <div className="text-xs mb-1">Composer</div>
                         <Input value={composer} onChange={setComposer} placeholder="Composer (optional)" />
                     </div>
-                    {mode === 'edit' && ownerEmail && (
+                    {mode === 'edit' && (ownerName || ownerEmail) && (
                         <div>
                             <div className="text-xs mb-1">Owner</div>
-                            <div className="text-sm">{ownerName ? `${ownerName} (${ownerEmail})` : ownerEmail}</div>
+                            <div className="text-sm">
+                                {showOwnerEmail
+                                    ? ownerName
+                                        ? `${ownerName} ${ownerEmail ? '(' + ownerEmail + ')' : ''}`
+                                        : (ownerEmail ?? '')
+                                    : ownerName}
+                            </div>
                         </div>
                     )}
                     {mode === 'edit' && user && (

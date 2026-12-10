@@ -2,7 +2,7 @@ import { Response, Router } from 'express'
 import { ResultSetHeader, RowDataPacket } from 'mysql2'
 import { z } from 'zod'
 import pool from '../db/pool'
-import { AuthenticatedRequest, requireAuth, requireRole } from '../middleware/auth'
+import { AuthenticatedRequest, optionalAuth, requireAuth, requireRole } from '../middleware/auth'
 import { validate } from '../middleware/validate'
 
 const router = Router()
@@ -18,8 +18,10 @@ const scoreUpdateSchema = scoreSchema.partial()
 
 // ── Public routes ─────────────────────────────────────────────
 
-router.get('/', async (_req, res: Response) => {
+router.get('/', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
+        // The owner's email is only revealed to editors/admins; everyone else sees the name only.
+        const canSeeOwnerEmail = req.user?.role === 'editor' || req.user?.role === 'admin'
         console.log('Submitting query to DB')
         const [rows] = await pool.query<RowDataPacket[]>(
             `SELECT
@@ -40,6 +42,7 @@ router.get('/', async (_req, res: Response) => {
         // normalise to a number[].
         for (const r of rows) {
             r.groups = Array.isArray(r.groups) ? r.groups : typeof r.groups === 'string' ? JSON.parse(r.groups) : []
+            if (!canSeeOwnerEmail) delete r.owner_email
         }
         console.log('content of score list:', rows ? rows : rows)
         res.json(rows)
@@ -51,8 +54,9 @@ router.get('/', async (_req, res: Response) => {
 
 // Scores are addressed by their uuid (the stable identity shared with the .tsv
 // notation files and the score's JSON content), not by the numeric primary key.
-router.get('/:uuid', async (req, res: Response) => {
+router.get('/:uuid', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
+        const canSeeOwnerEmail = req.user?.role === 'editor' || req.user?.role === 'admin'
         const [rows] = await pool.query<RowDataPacket[]>(
             `SELECT s.*, u.email AS owner_email
        FROM scores s
@@ -65,6 +69,7 @@ router.get('/:uuid', async (req, res: Response) => {
             return
         }
         const record = rows[0]
+        if (!canSeeOwnerEmail) delete record.owner_email
         // Temporary debug logging
         console.log('content type:', typeof record.content)
         console.log(

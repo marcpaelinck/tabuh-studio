@@ -267,6 +267,7 @@ export function MainMenu({
             scoreUuid={score?.uuid}
             ownerEmail={scoreMenuOptions.find((o) => o.objValue.uuid === score?.uuid)?.objValue.ownerEmail}
             ownerName={scoreMenuOptions.find((o) => o.objValue.uuid === score?.uuid)?.objValue.ownerName}
+            showOwnerEmail={user?.role === 'editor' || user?.role === 'admin'}
             initial={
                 scoreDialogMode === 'edit' && score
                     ? { title: score.title, composer: score.composer, instrumenttype: score.instrumenttype }
