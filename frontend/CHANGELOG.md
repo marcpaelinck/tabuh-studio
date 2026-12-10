@@ -69,8 +69,8 @@ Initial release
 - `Fixed` Shift-Arrow no longer move cursor past staff boundaries.
 - `Added` Ctrl-Arrow and Ctrl-Shift-Arrow moves cursor to next/previous beat (or group of 4 notes).
 - `Changed` Refactored (standardized) assignment of Zustand store states.
-- `Bugfix` Tempo is now correct when user fast forwards/backwards playback with the progress slider.
-- `Bugfix` Tremolo playback is now correct.
+- `Fixed` Tempo is now correct when user fast forwards/backwards playback with the progress slider.
+- `Fixed` Tremolo playback is now correct.
 - `Changed` Decreased acceleration rate of accelerationg tremolo to make it sound more 'natural'.
 
 ## 1.1.4h 2026-07-28
