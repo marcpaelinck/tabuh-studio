@@ -31,3 +31,8 @@ Initial release
 - `Added` DB tables `music_groups`, `group_scores`, `group_managers`, `user_group_subscriptions`
 - `Added` groups endpoints
 - `Changed` score list endpoint: filter on group
+
+## 1.1.3 2026-12-10
+
+- `Added` score API return owner name next to email address
+- `Added` admin role can now update any score

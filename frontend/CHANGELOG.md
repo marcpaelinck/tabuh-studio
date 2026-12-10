@@ -159,3 +159,9 @@ Initial release
 - `Added` Automatic octave assignment based on surrounding notes.
 - `Changed` PDF export now opens in new tab in browser.
 - `Fixed` Fixed incorrect norot sangsih kotekan pattern.
+
+## 1.1.20 2026-12-10
+
+- `Changed` Owner name and email address are now displayed with score details.
+- `Changed` Admin role can now update any score.
+- `Fixed` Edit screen no longer blanks when saving a score to the database.
