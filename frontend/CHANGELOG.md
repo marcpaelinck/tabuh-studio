@@ -169,3 +169,7 @@ Initial release
 ## 1.1.21 2026-12-10
 
 - `Changed` Score details only show email address if user is logged in as editor or admin
+
+## 1.1.22 2026-12-13
+
+- `Fixed` Grace note octave is now set correctly
