@@ -262,6 +262,9 @@ export class NoteObject {
                     this.pattern.norot = PATTERN_MODIFIER_MAP.get(ch) == 'NOROT'
                 }
             }
+            if (this.graceNote) {
+                this.graceNote.octave = this.resolveGraceNoteOctave()
+            }
         } catch {
             structurallyValid = false
         }
@@ -383,20 +386,20 @@ export class NoteObject {
     }
 
     // Returns a new NoteObject where the grace note is resolved to the correct octave
-    resolveGraceNoteOctave(): void {
+    resolveGraceNoteOctave(): string {
         // Determine the correct octave for the grace note
         if (
             !this.graceNote ||
             !this.position ||
-            NoteObject.isMelodic(this.symbol.pitch) ||
-            NoteObject.isMelodic(this.graceNote.pitch)
+            !NoteObject.isMelodic(this.symbol.pitch) ||
+            !NoteObject.isMelodic(this.graceNote.pitch)
         )
-            return
+            return ''
 
         const pitchChar = this.symbol.prefix.toLocaleLowerCase()
-        var nearestOctave = pitchChar // grace tone (note + octave) nearest to the 'main' tone.
+        var nearestOctave = '' // Initially grace notes don't have an octave indicator.
         const instrumentRange = noteRange(this.position)
-        const nextSymbolIndex = instrumentRange.indexOf(this.symbol.pitch)
+        const nextSymbolIndex = instrumentRange.indexOf(this.symbol.pitch + this.symbol.octave)
         var shortestDistance = 99
 
         // Try different octavations and keep the value that is 'nearest' to the next this.
@@ -411,7 +414,7 @@ export class NoteObject {
                 }
             }
         }
-        this.graceNote.octave = nearestOctave
+        return nearestOctave
     }
 
     // ---------------------------------------------------------------------------
