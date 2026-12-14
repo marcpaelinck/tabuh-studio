@@ -84,7 +84,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Gongs',
         instrument: 'GONGS',
         type: 'percussion', //TODO move type to instrument and grouping info
-        volume: 0,
+        volume: -15,
         svg_file: 'svg/GK_GONGS.svg',
         sampletemplate: 'GK_GONGS_{note}.mp3',
         symbolToNoteNames: { G: ['GIR'], P: ['PUR'], T: ['TONG'] } //TODO move alphabet info to separate settings
@@ -93,7 +93,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Kempli',
         instrument: 'KEMPLI',
         type: 'percussion',
-        volume: 0,
+        volume: -15,
         svg_file: '',
         sampletemplate: 'GK_KEMPLI_{note}.mp3',
         symbolToNoteNames: { x: ['X_MUTED'] }
@@ -102,7 +102,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Cengceng',
         instrument: 'CENGCENG',
         type: 'percussion',
-        volume: 0,
+        volume: -15,
         svg_file: '',
         sampletemplate: 'GK_CENGCENG_{note}.mp3',
         symbolToNoteNames: { x: ['X_OPEN'], 'x?': ['X_MUTED'] }
@@ -111,7 +111,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Kendang',
         instrument: 'KENDANG',
         type: 'percussion',
-        volume: 0,
+        volume: -15,
         svg_file: 'svg/GK_KENDANG.svg',
         sampletemplate: 'GK_KENDANG_{note}.wav',
         symbolToNoteNames: {
@@ -122,7 +122,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Kendang',
         instrument: 'KENDANG',
         type: 'percussion',
-        volume: 0,
+        volume: -15,
         svg_file: 'svg/GK_KENDANG.svg',
         sampletemplate: 'GK_KENDANG_{note}.wav',
         symbolToNoteNames: {
@@ -133,7 +133,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Kendang',
         instrument: 'KENDANG',
         type: 'percussion',
-        volume: 0,
+        volume: -15,
         svg_file: 'svg/GK_KENDANG.svg',
         sampletemplate: 'GK_KENDANG_{note}.wav',
         symbolToNoteNames: {
@@ -144,7 +144,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Jegogan',
         instrument: 'JEGOGAN',
         type: 'daun',
-        volume: 10,
+        volume: 0,
         svg_file: 'svg/GK_JEGOGAN.svg',
         sampletemplate: 'GK_JEGOGAN_{note}.mp3',
         symbolToNoteNames: { 
@@ -155,7 +155,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Calung',
         instrument: 'CALUNG',
         type: 'daun',
-        volume: 10,
+        volume: 0,
         svg_file: 'svg/GK_CALUNG.svg',
         sampletemplate: 'GK_CALUNG_{note}.mp3',
         symbolToNoteNames: { 
@@ -222,7 +222,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Ugal',
         instrument: 'UGAL',
         type: 'daun',
-        volume: 0,
+        volume: -5,
         svg_file: 'svg/GK_UGAL.svg',
         sampletemplate: 'GK_UGAL_{note}.mp3',
         symbolToNoteNames: {
@@ -246,7 +246,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Gender rambat',
         instrument: 'GENDER_RAMBAT',
         type: 'daun',
-        volume: 0,
+        volume: -15,
         svg_file: '',
         sampletemplate: 'GK_GENDERRAMBAT_{note}.mp3',
         symbolToNoteNames: { 'e,': ['DENG0'], 'u,': ['DUNG0'], 'a,': ['DANG0'], i: ['DING1'], o: ['DONG1'], e: ['DENG1'], u: ['DUNG1'], a: ['DANG1'], 'i<': ['DING2'], 'e,/': ['DENG0_ABBR'], 'u,/': ['DUNG0_ABBR'], 'a,/': ['DANG0_ABBR'], 'i/': ['DING1_ABBR'], 'o/': ['DONG1_ABBR'], 'e/': ['DENG1_ABBR'], 'u/': ['DUNG1_ABBR'], 'a/': ['DANG1_ABBR'], 'i</': ['DING2_ABBR'], 'e,?': ['DENG0_MUTED'], 'u,?': ['DUNG0_MUTED'], 'a,?': ['DANG0_MUTED'], 'i?': ['DING1_MUTED'], 'o?': ['DONG1_MUTED'], 'e?': ['DENG1_MUTED'], 'u?': ['DUNG1_MUTED'], 'a?': ['DANG1_MUTED'], 'i<?': ['DING2_MUTED']
@@ -256,7 +256,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Reyong 1',
         instrument: 'REYONG',
         type: 'chimes',
-        volume: -10,
+        volume: 0,
         svg_file: 'svg/GK_REYONG.svg',
         sampletemplate: 'GK_REYONG_{note}.mp3',
         symbolToNoteNames: { 'e,': ['DENG0'], 'u,': ['DUNG0'], 'a,': ['DANG0'], i: ['DING1'], o: ['DONG1'], e: ['DENG1'], 'e,/': ['DENG0_ABBR'], 'u,/': ['DUNG0_ABBR'], 'a,/': ['DANG0_ABBR'], 'i/': ['DING1_ABBR'], 'o/': ['DONG1_ABBR'], 'e/': ['DENG1_ABBR'], 'e,?': ['DENG0_MUTED'], 'u,?': ['DUNG0_MUTED'], 'a,?': ['DANG0_MUTED'], 'i?': ['DING1_MUTED'], 'o?': ['DONG1_MUTED'], 'e?': ['DENG1_MUTED'], t: ['DENG0', 'DING1'], 't?': ['DENG0_MUTED', 'DING1_MUTED'], b: ['DENG0', 'DANG0'], 'b/': ['DENG0_ABBR', 'DANG0_ABBR'], 'b?': ['DENG0_MUTED', 'DANG0_MUTED'], x: ['XDUNG0'], 'x/': ['XDUNG0_ABBR'], 'x?': ['XDUNG0_MUTED']
@@ -266,7 +266,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Reyong 2',
         instrument: 'REYONG',
         type: 'chimes',
-        volume: -10,
+        volume: 0,
         svg_file: 'svg/GK_REYONG.svg',
         sampletemplate: 'GK_REYONG_{note}.mp3',
         symbolToNoteNames: { 'u,': ['DUNG0'], 'a,': ['DANG0'], i: ['DING1'], o: ['DONG1'], e: ['DENG1'], u: ['DUNG1'], a: ['DANG1'], 'u,/': ['DUNG0_ABBR'], 'a,/': ['DANG0_ABBR'], 'i/': ['DING1_ABBR'], 'o/': ['DONG1_ABBR'], 'e/': ['DENG1_ABBR'], 'u/': ['DUNG1_ABBR'], 'a/': ['DANG1_ABBR'], 'u,?': ['DUNG0_MUTED'], 'a,?': ['DANG0_MUTED'], 'i?': ['DING1_MUTED'], 'o?': ['DONG1_MUTED'], 'e?': ['DENG1_MUTED'], 'u?': ['DUNG1_MUTED'], 'a?': ['DANG1_MUTED'], b: ['DING1', 'DENG1'], 'b/': ['DING1_ABBR', 'DENG1_ABBR'], 'b?': ['DING1_MUTED', 'DENG1_MUTED'], x: ['XDONG1'], 'x/': ['XDONG1_ABBR'], 'x?': ['XDONG1_MUTED']
@@ -276,7 +276,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Reyong 3',
         instrument: 'REYONG',
         type: 'chimes',
-        volume: -10,
+        volume: 0,
         svg_file: 'svg/GK_REYONG.svg',
         sampletemplate: 'GK_REYONG_{note}.mp3',
         symbolToNoteNames: { o: ['DONG1'], e: ['DENG1'], u: ['DUNG1'], a: ['DANG1'], 'i<': ['DING2'], 'o<': ['DONG2'], 'e<': ['DENG2'], 'o/': ['DONG1_ABBR'], 'e/': ['DENG1_ABBR'], 'u/': ['DUNG1_ABBR'], 'a/': ['DANG1_ABBR'], 'i</': ['DING2_ABBR'], 'o</': ['DONG2_ABBR'], 'e</': ['DENG2_ABBR'], 'o?': ['DONG1_MUTED'], 'e?': ['DENG1_MUTED'], 'u?': ['DUNG1_MUTED'], 'a?': ['DANG1_MUTED'], 'i<?': ['DING2_MUTED'], 'o<?': ['DONG2_MUTED'], 'e<?': ['DENG2_MUTED'], b: ['DUNG1', 'DING2'], 'b/': ['DUNG1_ABBR', 'DING2_ABBR'], 'b?': ['DUNG1_MUTED', 'DING2_MUTED'], x: ['XDANG1'], 'x/': ['XDANG1_ABBR'], 'x?': ['XDANG1_MUTED']
@@ -286,7 +286,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Reyong 4',
         instrument: 'REYONG',
         type: 'chimes',
-        volume: -10,
+        volume: 0,
         svg_file: 'svg/GK_REYONG.svg',
         sampletemplate: 'GK_REYONG_{note}.mp3',
         symbolToNoteNames: { u: ['DUNG1'], a: ['DANG1'], 'i<': ['DING2'], 'o<': ['DONG2'], 'e<': ['DENG2'], 'u<': ['DUNG2'], 'u/': ['DUNG1_ABBR'], 'a/': ['DANG1_ABBR'], 'i</': ['DING2_ABBR'], 'o</': ['DONG2_ABBR'], 'e</': ['DENG2_ABBR'], 'u</': ['DUNG2_ABBR'], 'u?': ['DUNG1_MUTED'], 'a?': ['DANG1_MUTED'], 'i<?': ['DING2_MUTED'], 'o<?': ['DONG2_MUTED'], 'e<?': ['DENG2_MUTED'], 'u<?': ['DUNG2_MUTED'], b: ['DONG2', 'DUNG2'], 'b/': ['DONG2_ABBR', 'DUNG2_ABBR'], 'b?': ['DONG2_MUTED', 'DUNG2_MUTED'], x: ['XDENG2'], 'x/': ['XDENG2_ABBR'], 'x?': ['XDENG2_MUTED']
@@ -296,7 +296,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Cengceng polos',
         instrument: 'CENGCENG_KOPYAK',
         type: 'percussion',
-        volume: 0,
+        volume: -15,
         svg_file: '',
         sampletemplate: 'BAL_CENGCENG_P_{note}.mp3',
         symbolToNoteNames: { x: ['X_OPEN'], 'x?': ['X_MUTED'] }
@@ -305,7 +305,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Cengceng sangsih',
         instrument: 'CENGCENG_KOPYAK',
         type: 'percussion',
-        volume: 0,
+        volume: -15,
         svg_file: '',
         sampletemplate: 'BAL_CENGCENG_S_{note}.mp3',
         symbolToNoteNames: { x: ['X_OPEN'], 'x?': ['X_MUTED'] }
@@ -314,7 +314,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Reyong 1',
         instrument: 'REYONGB',
         type: 'chimes',
-        volume: 0,
+        volume: -15,
         svg_file: '',
         sampletemplate: 'BAL_REYONGB_{note}.mp3',
         symbolToNoteNames: { o: ['DONG1'], e: ['DENG1'], 'o/': ['DONG1_ABBR'], 'e/': ['DENG1_ABBR'], 'o?': ['DONG1_MUTED'], 'e?': ['DENG1_MUTED'], b: ['DONG1', 'DENG1'], 'b/': ['DONG1_ABBR', 'DENG1_ABBR'], 'b?': ['DONG1_MUTED', 'DENG1_MUTED'], x: ['XDONG1'], 'x/': ['XDONG1_ABBR'], 'x?': ['XDONG1_MUTED']
@@ -324,7 +324,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Reyong 2',
         instrument: 'REYONGB',
         type: 'chimes',
-        volume: 0,
+        volume: -15,
         svg_file: '',
         sampletemplate: 'BAL_REYONGB_{note}.mp3',
         symbolToNoteNames: { u: ['DUNG1'], a: ['DANG1'], 'u/': ['DUNG1_ABBR'], 'a/': ['DANG1_ABBR'], 'u?': ['DUNG1_MUTED'], 'a?': ['DANG1_MUTED'], b: ['DUNG1', 'DANG1'], 'b/': ['DUNG1_ABBR', 'DANG1_ABBR'], 'b?': ['DUNG1_MUTED', 'DANG1_MUTED'], x: ['XDUNG1'], 'x/': ['XDUNG1_ABBR'], 'x?': ['XDUNG1_MUTED']
@@ -334,7 +334,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Tawa tawa',
         instrument: 'TAWATAWA',
         type: 'percussion',
-        volume: 0,
+        volume: -15,
         svg_file: '',
         sampletemplate: 'BAL_TAWATAWA_{note}.mp3',
         symbolToNoteNames: { x: ['X'] }
@@ -343,7 +343,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Ponggang',
         instrument: 'PONGGANG',
         type: 'chimes',
-        volume: 0,
+        volume: -15,
         svg_file: '',
         sampletemplate: 'BAL_PONGGANG_{note}.mp3',
         symbolToNoteNames: { u: ['DUNG1'], a: ['DANG1'] }
