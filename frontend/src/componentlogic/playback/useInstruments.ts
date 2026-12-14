@@ -42,24 +42,26 @@ const lowpassFilter = new Tone.Filter({
 })
 
 function lowpassFrequency(velocity: number): number {
-    const minFreq = 500
-    const maxFreq = 8000
+    const minFreq = 100
+    const maxFreq = 10000
+    console.log(`setting lowpassFrequency at ${minFreq + (maxFreq - minFreq) * velocity}`)
     return minFreq + (maxFreq - minFreq) * velocity
 }
 
 const createSampler = ({
     isMelodic,
+    position,
     samples,
     volume
 }: {
     isMelodic: boolean
+    position: string
     samples: { [key: string]: string }
     volume: Tone.Unit.Decibels
 }) => {
     if (isMelodic)
-        // filter needs to be checked first. Doesn't seem to work.
-        //     return new Tone.Sampler({ urls: samples, baseUrl: SOUNDS_FOLDER, volume }).chain(lowpassFilter).toDestination()
-        // else return new Tone.Sampler({ urls: samples, baseUrl: SOUNDS_FOLDER, volume }).chain(lowpassFilter).toDestination()
+        // Applying lowPass filter makes the output sound distorted. Currently not used.
+        //     return new Tone.Sampler({ urls: samples, baseUrl: SOUNDS_FOLDER, volume }).chain(lowpassFilter, Tone.getDestination())
         return new Tone.Sampler({ urls: samples, baseUrl: SOUNDS_FOLDER, volume }).toDestination()
     else return new Tone.Sampler({ urls: samples, baseUrl: SOUNDS_FOLDER, volume }).toDestination()
 }
@@ -71,6 +73,7 @@ const createSamplers = (): Record<string, Tone.Sampler> => {
             position,
             createSampler({
                 isMelodic: positionGroups.MELODIC.positions.includes(position as Position),
+                position: position,
                 samples: lookup[position].idx2sample,
                 volume: config.volume
             })
