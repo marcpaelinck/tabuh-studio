@@ -30,7 +30,7 @@
         "@tonejs/midi": "^2.0.28",
         "@typescript-eslint/parser": "^8.63.0",
         "classnames": "^2.5.1",
-        "glob": "^13.0.6",
+        "glob": "^15.0.5",
         "idb-keyval": "^6.2.1",
         "less-loader": "^13.0.0",
         "pdf-lib": "^1.17.1",
@@ -44,7 +44,7 @@
         "react-svg": "^17.2.4",
         "rsuite": "^6.2.1",
         "tailwindcss": "^4.3.2",
-        "tone": "^15.1.22",
+        "tone": "^15.5.80",
         "uuid": "^14.0.1",
         "zustand": "^5.0.14"
     },
