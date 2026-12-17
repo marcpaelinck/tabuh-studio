@@ -84,7 +84,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Gongs',
         instrument: 'GONGS',
         type: 'percussion', //TODO move type to instrument and grouping info
-        volume: -15,
+        volume: 0,
         svg_file: 'svg/GK_GONGS.svg',
         sampletemplate: 'GK_GONGS_{note}.mp3',
         symbolToNoteNames: { G: ['GIR'], P: ['PUR'], T: ['TONG'] } //TODO move alphabet info to separate settings
@@ -93,27 +93,18 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Kempli',
         instrument: 'KEMPLI',
         type: 'percussion',
-        volume: -15,
+        volume: -5,
         svg_file: '',
         sampletemplate: 'GK_KEMPLI_{note}.mp3',
         symbolToNoteNames: { x: ['X_MUTED'] }
-    },
-    CENGCENG: {
-        name: 'Cengceng',
-        instrument: 'CENGCENG',
-        type: 'percussion',
-        volume: -15,
-        svg_file: '',
-        sampletemplate: 'GK_CENGCENG_{note}.mp3',
-        symbolToNoteNames: { x: ['X_OPEN'], 'x?': ['X_MUTED'] }
     },
     KENDANG: {
         name: 'Kendang',
         instrument: 'KENDANG',
         type: 'percussion',
-        volume: -15,
+        volume: 5,
         svg_file: 'svg/GK_KENDANG.svg',
-        sampletemplate: 'GK_KENDANG_{note}.wav',
+        sampletemplate: 'GK_KENDANG_{note}.mp3',
         symbolToNoteNames: {
             '0': ['CUNG'], '8': ['KA'], '9': ['DE'], '(': ['TUT'], ')': ['KUNG'], '*': ['PAK'], '0/': ['CUNG'], '8/': ['KA'], '9/': ['DE'], '(/': ['TUT'], ')/': ['KUNG'], '*/': ['PAK'], '0?': ['CUNG'], '8?': ['KA'], '9?': ['DE'], '(?': ['TUT'], ')?': ['KUNG'], '*?': ['PAK']
         }
@@ -122,9 +113,9 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Kendang',
         instrument: 'KENDANG',
         type: 'percussion',
-        volume: -15,
+        volume: 5,
         svg_file: 'svg/GK_KENDANG.svg',
-        sampletemplate: 'GK_KENDANG_{note}.wav',
+        sampletemplate: 'GK_KENDANG_{note}.mp3',
         symbolToNoteNames: {
             '0': ['CUNG'], '8': ['KA'], '9': ['DE'], '(': ['TUT'], ')': ['KUNG'], '*': ['PAK'], '0/': ['CUNG'], '8/': ['KA'], '9/': ['DE'], '(/': ['TUT'], ')/': ['KUNG'], '*/': ['PAK'], '0?': ['CUNG'], '8?': ['KA'], '9?': ['DE'], '(?': ['TUT'], ')?': ['KUNG'], '*?': ['PAK']
         }
@@ -133,9 +124,9 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Kendang',
         instrument: 'KENDANG',
         type: 'percussion',
-        volume: -15,
+        volume: 5,
         svg_file: 'svg/GK_KENDANG.svg',
-        sampletemplate: 'GK_KENDANG_{note}.wav',
+        sampletemplate: 'GK_KENDANG_{note}.mp3',
         symbolToNoteNames: {
             '0': ['CUNG'], '8': ['KA'], '9': ['DE'], '(': ['TUT'], ')': ['KUNG'], '*': ['PAK'], '0/': ['CUNG'], '8/': ['KA'], '9/': ['DE'], '(/': ['TUT'], ')/': ['KUNG'], '*/': ['PAK'], '0?': ['CUNG'], '8?': ['KA'], '9?': ['DE'], '(?': ['TUT'], ')?': ['KUNG'], '*?': ['PAK']
         }
@@ -144,7 +135,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Jegogan',
         instrument: 'JEGOGAN',
         type: 'daun',
-        volume: 0,
+        volume: 10,
         svg_file: 'svg/GK_JEGOGAN.svg',
         sampletemplate: 'GK_JEGOGAN_{note}.mp3',
         symbolToNoteNames: { 
@@ -178,7 +169,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Kantilan polos',
         instrument: 'KANTILAN',
         type: 'daun',
-        volume: -5,
+        volume: 0,
         svg_file: 'svg/GK_GANGSA.svg',
         sampletemplate: 'GK_KANTILAN_{note}.mp3',
         symbolToNoteNames: {
@@ -189,7 +180,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Kantilan sangsih',
         instrument: 'KANTILAN',
         type: 'daun',
-        volume: -5,
+        volume: 0,
         svg_file: 'svg/GK_GANGSA.svg',
         sampletemplate: 'GK_KANTILAN_{note}.mp3',
         symbolToNoteNames: {
@@ -200,7 +191,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Pemade polos',
         instrument: 'PEMADE',
         type: 'daun',
-        volume: -10,
+        volume: -15,
         svg_file: 'svg/GK_GANGSA.svg',
         sampletemplate: 'GK_PEMADE_{note}.mp3',
         symbolToNoteNames: {
@@ -211,7 +202,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Pemade sangsih',
         instrument: 'PEMADE',
         type: 'daun',
-        volume: -10,
+        volume: -15,
         svg_file: 'svg/GK_GANGSA.svg',
         sampletemplate: 'GK_PEMADE_{note}.mp3',
         symbolToNoteNames: {
@@ -292,11 +283,20 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         symbolToNoteNames: { u: ['DUNG1'], a: ['DANG1'], 'i<': ['DING2'], 'o<': ['DONG2'], 'e<': ['DENG2'], 'u<': ['DUNG2'], 'u/': ['DUNG1_ABBR'], 'a/': ['DANG1_ABBR'], 'i</': ['DING2_ABBR'], 'o</': ['DONG2_ABBR'], 'e</': ['DENG2_ABBR'], 'u</': ['DUNG2_ABBR'], 'u?': ['DUNG1_MUTED'], 'a?': ['DANG1_MUTED'], 'i<?': ['DING2_MUTED'], 'o<?': ['DONG2_MUTED'], 'e<?': ['DENG2_MUTED'], 'u<?': ['DUNG2_MUTED'], b: ['DONG2', 'DUNG2'], 'b/': ['DONG2_ABBR', 'DUNG2_ABBR'], 'b?': ['DONG2_MUTED', 'DUNG2_MUTED'], x: ['XDENG2'], 'x/': ['XDENG2_ABBR'], 'x?': ['XDENG2_MUTED']
         }
     },
+    CENGCENG: {
+        name: 'Cengceng',
+        instrument: 'CENGCENG',
+        type: 'percussion',
+        volume: -5,
+        svg_file: '',
+        sampletemplate: 'GK_CENGCENG_{note}.mp3',
+        symbolToNoteNames: { x: ['X_OPEN'], 'x?': ['X_MUTED'] }
+    },
     CENGCENG_P: {
         name: 'Cengceng polos',
         instrument: 'CENGCENG_KOPYAK',
         type: 'percussion',
-        volume: -15,
+        volume: -5,
         svg_file: '',
         sampletemplate: 'BAL_CENGCENG_P_{note}.mp3',
         symbolToNoteNames: { x: ['X_OPEN'], 'x?': ['X_MUTED'] }
@@ -305,7 +305,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Cengceng sangsih',
         instrument: 'CENGCENG_KOPYAK',
         type: 'percussion',
-        volume: -15,
+        volume: -5,
         svg_file: '',
         sampletemplate: 'BAL_CENGCENG_S_{note}.mp3',
         symbolToNoteNames: { x: ['X_OPEN'], 'x?': ['X_MUTED'] }

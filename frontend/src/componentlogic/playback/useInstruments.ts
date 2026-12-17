@@ -35,27 +35,26 @@ export type InstrumentSamplers = Record<Position, InstrumentSampler>
 //     feedback: 0
 // })
 
+// @ts-expect-error lowpassFilter disabled due to distortion
 const lowpassFilter = new Tone.Filter({
     frequency: 5000, // Cutoff frequency in Hz
     type: 'lowpass', // Filter type
     rolloff: -48 // Steepness (-12, -24, or -48 dB/octave)
 })
 
+// @ts-expect-error lowpassFilter disabled due to distortion
 function lowpassFrequency(velocity: number): number {
     const minFreq = 100
     const maxFreq = 10000
-    console.log(`setting lowpassFrequency at ${minFreq + (maxFreq - minFreq) * velocity}`)
     return minFreq + (maxFreq - minFreq) * velocity
 }
 
 const createSampler = ({
     isMelodic,
-    position,
     samples,
     volume
 }: {
     isMelodic: boolean
-    position: string
     samples: { [key: string]: string }
     volume: Tone.Unit.Decibels
 }) => {
@@ -73,7 +72,6 @@ const createSamplers = (): Record<string, Tone.Sampler> => {
             position,
             createSampler({
                 isMelodic: positionGroups.MELODIC.positions.includes(position as Position),
-                position: position,
                 samples: lookup[position].idx2sample,
                 volume: config.volume
             })
@@ -149,7 +147,7 @@ const createInstrument = (
                     duration[baseNoteSubdivision] += millis2BaseNoteEquiv(outroTime, params.bpm)
                 }
                 try {
-                    lowpassFilter.frequency.setValueAtTime(lowpassFrequency(params.velocity * dimValue), time)
+                    // lowpassFilter.frequency.setValueAtTime(lowpassFrequency(params.velocity * dimValue), time)
                     sampler?.triggerAttackRelease(indices, duration, time, params.velocity * dimValue)
                 } catch {
                     console.error(`ERROR: could not play sound ${params.position} ${JSON.stringify(params)} `)
