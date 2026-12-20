@@ -125,7 +125,9 @@ function addLink(page: PDFPage, x: number, y: number, w: number, h: number, uri:
         Subtype: 'Link',
         Rect: [x, y, x + w, y + h],
         Border: [0, 0, 0],
-        A: { Type: 'Action', S: 'URI', URI: PDFString.of(uri) }
+        // `NewWindow` asks the viewer to open the target in a new window/tab. It is honored by most
+        // browser PDF viewers for URI links; viewers that ignore it fall back to their default.
+        A: { Type: 'Action', S: 'URI', URI: PDFString.of(uri), NewWindow: true }
     })
     page.node.addAnnot(doc.context.register(annot))
 }
