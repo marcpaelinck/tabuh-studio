@@ -240,6 +240,11 @@ export function useScoreManager() {
                 newSystemData.label = undefined
                 // 'staffs' does not carry the execution items.
                 if (mode === 'staffs') newSystemData.execution = undefined
+                // Remarks: copy only when requested, dropping personal ones, with fresh ids.
+                newSystemData.remarks = v?.copyRemarks
+                    ? (source.remarks ?? []).filter((r) => !r.personal).map((r) => ({ ...r, id: uuidv4() }))
+                    : undefined
+                if (newSystemData.remarks && newSystemData.remarks.length === 0) newSystemData.remarks = undefined
                 // Clear the notation of the groups whose positions were deselected in the copy
                 // dialog, then re-derive the (now partly empty) staffs from the groups.
                 if (v?.omitPositions?.length) {
@@ -274,6 +279,10 @@ export function useScoreManager() {
             case 'execution':
                 // Changes returned by the FlowItemsForm
                 if (newSystemData.execution) newSystemData.execution.sort((a, b) => a.seqId - b.seqId)
+                break
+            case 'remarks':
+                // Changes returned by the RemarksForm (already written onto systemData.remarks);
+                // the clone above carries them, so just fall through to the system replacement.
                 break
             case 'delete':
                 if (newSystemData.label) {

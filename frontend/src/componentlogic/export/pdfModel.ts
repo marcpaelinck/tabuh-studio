@@ -30,7 +30,7 @@ import type { Score, System } from '../../typing/score'
 import { compactGroupLabel } from '../../utils/compactGroupLabel'
 import { executionManager } from '../playback/executionManager'
 
-export type PdfMetaStyle = 'label' | 'tempo' | 'dynamics' | 'goto' | 'loop' | 'sequence' | 'suppress'
+export type PdfMetaStyle = 'label' | 'tempo' | 'dynamics' | 'goto' | 'loop' | 'sequence' | 'suppress' | 'remark'
 
 /**
  * A metadata directive line. It is anchored to a beat span (`fromBeat`..`toBeat`, 0-based
@@ -86,6 +86,9 @@ export interface BuildPdfOptions {
     excludeExecutionTypes?: ExecutionItemType[]
     /** Positions whose octave diacritics are stripped from the notation text. */
     omitOctaveDiacritics?: Position[]
+    /** Whether the exporter may see `personal` remarks (owner/admin). Personal remarks flagged
+     *  for PDF are included only when true; non-personal ones are always eligible. Default false. */
+    includePersonalRemarks?: boolean
 }
 
 const DEFAULT_OMIT_OCTAVE: Position[] = ['REYONG_1', 'REYONG_2', 'REYONG_3', 'REYONG_4']
@@ -244,9 +247,12 @@ export function buildPdfModel(score: Score, opts: BuildPdfOptions = {}): PdfDocu
     const groups = getPositionGroups(score.instrumenttype)
     const tempoRowsBySystem = exclude.has('tempo') ? new Map<number, PdfMetaRow[]>() : buildTempoRowsBySystem(score)
 
+    const includePersonal = opts.includePersonalRemarks ?? false
     const systems: PdfSystemBlock[] = score.systems
         .filter((sys) => (sys.groups?.length ?? 0) > 0)
-        .map((sys) => buildSystemBlock(sys, groups, omit, exclude, tempoRowsBySystem.get(sys.index) ?? []))
+        .map((sys) =>
+            buildSystemBlock(sys, groups, omit, exclude, tempoRowsBySystem.get(sys.index) ?? [], includePersonal)
+        )
 
     return { title: score.title, composer: score.composer ?? '', datestamp: formatDatestamp(new Date()), systems }
 }
@@ -256,7 +262,8 @@ function buildSystemBlock(
     groups: ReturnType<typeof getPositionGroups>,
     omit: Set<Position>,
     exclude: Set<ExecutionItemType>,
-    tempoRows: PdfMetaRow[]
+    tempoRows: PdfMetaRow[],
+    includePersonal: boolean
 ): PdfSystemBlock {
     const rows: PdfNotationRow[] = (sys.groups ?? []).map((group) => {
         const { label } = compactGroupLabel(group.positions, groups)
@@ -354,8 +361,22 @@ function buildSystemBlock(
         ...(exclude.has('tempo') ? [] : tempoRows),
         ...dynamicsRows
     ]
-    // BELOW order mirrors the Python: loop, goto, sequence.
-    const below: PdfMetaRow[] = [...loopRows, ...gotoRows, ...sequenceRows]
+    // Remarks flagged for the PDF (personal ones only when the exporter may see them). Newlines are
+    // collapsed to spaces; the renderer word-wraps the text to the page width.
+    const remarkRows: PdfMetaRow[] = (sys.remarks ?? [])
+        .filter((r) => r.includeInPdf && (includePersonal || !r.personal))
+        .map((r) => ({
+            style: 'remark' as const,
+            align: 'left' as const,
+            fromBeat: 0,
+            toBeat: 0,
+            prefix: r.label ? `${r.label}: ` : undefined,
+            value: r.text.replace(/\s*\n\s*/g, ' ').trim()
+        }))
+        .filter((r) => (r.value ?? '') !== '')
+
+    // BELOW order mirrors the Python: loop, goto, sequence; remarks last.
+    const below: PdfMetaRow[] = [...loopRows, ...gotoRows, ...sequenceRows, ...remarkRows]
 
     return { gonganId: sys.id, columnCount, beatStarts, beatEnds, kempliColumns, above, rows, below }
 }

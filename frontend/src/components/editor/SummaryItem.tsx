@@ -23,21 +23,25 @@ import type { InputOption } from 'rsuite/esm/InputPicker/hooks/useData'
 import type { OverlayTriggerHandle } from 'rsuite/esm/internals/Overlay'
 import type { AppearanceType } from 'rsuite/esm/internals/types'
 import { defaultBeatFrequency, tsBlue } from '../../config/config'
+import { useAuth } from '../../context/AuthContext'
 import TsKempliNotationIcon from '../../reacticons/TsKempliNotationIcon'
 import TsKempliOffIcon from '../../reacticons/TsKempliOffIcon'
 import TsKempliOnIcon from '../../reacticons/TsKempliOnIcon'
 import TsLabelIcon from '../../reacticons/TsLabelIcon'
+import TsRemarkIcon from '../../reacticons/TsRemarkIcon'
 import type { Score, System } from '../../typing/score'
 import { debug } from '../../utils/debugger'
+import { canSeePersonalRemarks, formatRemark, visibleRemarks } from '../../utils/remarks'
 import { ExecutionForm } from './ExecutionForm'
 import { ExecutionFormContext } from './executionFormContext'
+import { RemarksForm } from './RemarksForm'
 
 // Col item formatted to contain summary items
 export function SCol({ ...props }: ColProps) {
     return <Col as="div" className="flex bg-gray-100 border-2 border-white divide-solid items-center" {...props} />
 }
 
-type ItemName = 'id' | 'label' | 'execution' | 'kempli'
+type ItemName = 'id' | 'label' | 'execution' | 'kempli' | 'remarks'
 
 interface SummaryItemProps extends HTMLAttributes<HTMLDivElement> {
     item: ItemName
@@ -57,8 +61,19 @@ export function SummaryItem({ item, sysData, score, labels, execute, options, di
     // Specifications of the display mode and functionality of each SummaryItem type.
     // See below for a detailed description of the properties of this interface.
     type ActionType = 'fieldeditor' | 'execute' | 'none'
-    type FieldEditorType = 'inputfield' | 'stringinputpicker' | 'numberinputpicker' | 'executionform' | 'none'
+    type FieldEditorType =
+        | 'inputfield'
+        | 'stringinputpicker'
+        | 'numberinputpicker'
+        | 'executionform'
+        | 'remarksform'
+        | 'none'
     type FieldEditorBehavior = 'always' | 'afterbuttonclick'
+
+    // Current user → whether `personal` remarks are visible/editable here (owner or admin).
+    const { user, isAdmin } = useAuth()
+    const canSeePersonal = canSeePersonalRemarks(score, user?.email, isAdmin)
+    const visRemarks = visibleRemarks(sysData.remarks, canSeePersonal)
 
     // A summary item consists of a button followed by an optional (editable or fixed) text field.
     interface ItemSpecs {
@@ -73,6 +88,7 @@ export function SummaryItem({ item, sysData, score, labels, execute, options, di
         fieldval?: string | number
         textcolor?: string // Field's text color
         buttonTooltip?: string
+        buttonTooltipPre?: boolean // render the button tooltip with preserved line breaks (multi-line)
         fieldTooltip?: string
     }
 
@@ -136,6 +152,22 @@ export function SummaryItem({ item, sysData, score, labels, execute, options, di
             buttonTooltip: [`Kempli beat every ${sysData.kempli.frequency} notes`, 'Kempli off', 'Kempli in notation'][
                 ['on', 'off', 'notation'].indexOf(sysData.kempli.state)
             ]
+        },
+        remarks: {
+            // Button-only: the icon colours in when the system has (visible) remarks, and the button
+            // tooltip lists them. Click opens the RemarksForm drawer (execution look-and-feel).
+            icon: TsRemarkIcon,
+            iconcolor: visRemarks.length > 0 ? tsBlue : '#c0c0c0',
+            action: 'fieldeditor',
+            hasfield: false,
+            fieldeditor: 'remarksform',
+            fieldeditwhen: 'afterbuttonclick',
+            formtitle: `system # ${sysData.id}`,
+            buttonTooltip:
+                visRemarks.length > 0
+                    ? visRemarks.map((r) => (r.personal ? '🔒 ' : '') + formatRemark(r)).join('\n')
+                    : 'Add remarks / annotations to this system.',
+            buttonTooltipPre: visRemarks.length > 0
         }
     }
     const [editing, setEditing] = useState<boolean>(itemSpecs[item].fieldeditwhen == 'always' && !disabled)
@@ -147,7 +179,7 @@ export function SummaryItem({ item, sysData, score, labels, execute, options, di
     // so it can make its content inert (no editing) but still scrollable. Only the
     // open instance touches the count; closed instances early-return.
     useEffect(() => {
-        if (item !== 'execution' || !editing) return
+        if ((item !== 'execution' && item !== 'remarks') || !editing) return
         setExecutionFormOpen(true)
         return () => setExecutionFormOpen(false)
     }, [item, editing, setExecutionFormOpen])
@@ -273,6 +305,17 @@ export function SummaryItem({ item, sysData, score, labels, execute, options, di
         />
     )
 
+    const remarksForm = (
+        <RemarksForm
+            systemData={sysData}
+            title={`${itemSpecs[item].formtitle}`}
+            open={editing}
+            canSeePersonal={canSeePersonal}
+            setOpen={setEditing}
+            onSave={() => execute!('remarks')}
+        />
+    )
+
     const inputMethod =
         itemSpecs[item].fieldeditor == 'inputfield'
             ? inputField
@@ -280,7 +323,9 @@ export function SummaryItem({ item, sysData, score, labels, execute, options, di
               ? inputPicker
               : itemSpecs[item].fieldeditor == 'executionform'
                 ? executionItemsForm
-                : null
+                : itemSpecs[item].fieldeditor == 'remarksform'
+                  ? remarksForm
+                  : null
 
     const SummaryIcon = itemSpecs[item].icon
     const summaryIcon = <SummaryIcon size="1.3rem" color={itemSpecs[item].iconcolor} />
@@ -305,7 +350,8 @@ export function SummaryItem({ item, sysData, score, labels, execute, options, di
                     controlId={`control-id-Whisper`}
                     className="mytooltip"
                     speaker={
-                        <Tooltip className="mytooltip">
+                        <Tooltip
+                            className={itemSpecs[item].buttonTooltipPre ? 'mytooltip whitespace-pre-wrap' : 'mytooltip'}>
                             {warning ? warning : itemSpecs[item].buttonTooltip || ''}
                         </Tooltip>
                     }>
@@ -322,6 +368,8 @@ export function SummaryItem({ item, sysData, score, labels, execute, options, di
                     />
                 </Whisper>
             )}
+            {/* Button-only drawer editors (e.g. remarks) render here, outside the field slot. */}
+            {!itemSpecs[item].hasfield && itemSpecs[item].fieldeditor === 'remarksform' ? remarksForm : null}
             {/* Field or selector next to the button */}
             {itemSpecs[item].hasfield ? (
                 <Whisper

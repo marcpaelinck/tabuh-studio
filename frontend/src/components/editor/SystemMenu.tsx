@@ -79,6 +79,7 @@ export function SystemMenu({
     const [position, setPosition] = useState<ItemPosition>('below')
     const [copySource, setCopySource] = useState<UUID | null>(systemData.uuid)
     const [copyExecutionItems, setCopyExecutionItems] = useState(true)
+    const [copyRemarks, setCopyRemarks] = useState(true)
     const [moveTarget, setMoveTarget] = useState<UUID | null>(null)
     // Ids of the source groups whose notation should be OMITTED (deselected). Empty = keep all.
     // Tracking deselections (rather than selections) means a freshly picked source starts
@@ -91,6 +92,7 @@ export function SystemMenu({
         setPosition('below')
         setCopySource(systemData.uuid)
         setCopyExecutionItems(true)
+        setCopyRemarks(true)
         setMoveTarget(null)
         setDeselectedGroupIds([])
     }, [dialog])
@@ -126,7 +128,8 @@ export function SystemMenu({
                     sourceUuid: copySource,
                     position,
                     mode: copyExecutionItems ? 'entire' : 'staffs',
-                    omitPositions
+                    omitPositions,
+                    copyRemarks
                 })
                 break
             }
@@ -220,6 +223,15 @@ export function SystemMenu({
                                         Include execution items
                                         <br />
                                         (playing sequence, tempo, dynamics)
+                                    </span>
+                                </div>
+                                <br />
+                                <div className="flex items-center gap-2">
+                                    <Toggle checked={copyRemarks} onChange={setCopyRemarks} />
+                                    <span className="text-xs">
+                                        Include remarks
+                                        <br />
+                                        (personal remarks are never copied)
                                     </span>
                                 </div>
                                 <br />

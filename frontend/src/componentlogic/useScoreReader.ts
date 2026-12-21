@@ -19,6 +19,7 @@ import type { Score, ScoreFormat } from '../typing/score'
 import { debug } from '../utils/debugger'
 import { executionItemTooltip } from '../utils/executionItems'
 import { readFile } from '../utils/filesystem'
+import { canSeePersonalRemarks } from '../utils/remarks'
 import { scoreToFormattedJson } from '../utils/objectUtils'
 import { allowedPositionGroups } from './castingRulesManager'
 import { expandSystem } from './expandNotation'
@@ -86,7 +87,7 @@ export function useScoreReader(source: 'database' | 'file'): {
     const { beatPosition } = useScoreStore()
     const [isLoading, setIsLoading] = useState<boolean>(false)
     // Read via a ref so the (deps:[]) load callbacks always see the current user's preferences.
-    const { user } = useAuth()
+    const { user, isAdmin } = useAuth()
     const userRef = useRef(user)
     userRef.current = user
 
@@ -242,6 +243,9 @@ export function useScoreReader(source: 'database' | 'file'): {
             // Scores are addressed by uuid, so fetch directly (404 if not found).
             const record = await apiGetScore(newScoreInfo.uuid)
             const score = postprocessScore(record.content as Score, beatPosition)
+            // Thread the owner's email onto the in-memory score so the editor can decide who may
+            // see/edit `personal` remarks (front-end only; see utils/remarks.ts).
+            score.ownerEmail = record.owner_email
             setScoreStates(score)
         } catch (err) {
             console.error('Failed to load score from database:', err)
@@ -403,7 +407,9 @@ export function useScoreReader(source: 'database' | 'file'): {
             import('./export/pdfModel'),
             import('./export/pdfGenerator')
         ])
-        const model = buildPdfModel(score)
+        const model = buildPdfModel(score, {
+            includePersonalRemarks: canSeePersonalRemarks(score, user?.email, isAdmin)
+        })
         const bytes = (await generatePdf(model)) as BlobPart
         const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
         const win = window.open(url, '_blank')

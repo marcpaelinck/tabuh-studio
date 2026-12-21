@@ -28,6 +28,7 @@ const ID_SIZE = 7
 const BLUE = rgb(0, 0, 1)
 const BLACK = rgb(0, 0, 0)
 const DARK_RED = rgb(0x80 / 255, 0x34 / 255, 0x0d / 255)
+const GOLD = rgb(226 / 255, 184 / 255, 84 / 255)
 // @ts-expect-error GREEN is kept for future use
 const GREEN = rgb(0, 0.8, 0)
 const PURPLE = rgb(238 / 255, 0, 1)
@@ -76,6 +77,8 @@ function metaFont(style: PdfMetaStyle, f: Fonts): { font: PDFFont; size: number;
             return { font: f.helv, size: 9, color: BLUE }
         case 'sequence':
             return { font: f.helv, size: 9, color: DARK_RED }
+        case 'remark':
+            return { font: f.helv, size: 8, color: GOLD }
     }
 }
 
@@ -216,6 +219,55 @@ export async function generatePdf(model: PdfDocumentModel): Promise<Uint8Array> 
         y -= META_ROW_H
     }
 
+    // Remark line: "<label>: " (bold) + body (regular), word-wrapped to the page width with a
+    // hanging indent under the body, mirroring the sequence layout.
+    const REM_SIZE = 8
+    const remPrefixFont = f.helvBold
+    const remTextFont = f.helv
+    const remColor = GOLD
+    const remMaxRight = PAGE_W - RIGHT
+    const remSpaceW = remTextFont.widthOfTextAtSize(' ', REM_SIZE)
+    const remWords = (text: string) => text.split(/\s+/).filter(Boolean)
+
+    const remarkLineCount = (prefix: string, text: string): number => {
+        const indentX = NOTATION_LEFT + (prefix ? remPrefixFont.widthOfTextAtSize(winAnsi(prefix), REM_SIZE) : 0)
+        let lineX = indentX
+        let lines = 1
+        for (const w of remWords(text)) {
+            const wW = remTextFont.widthOfTextAtSize(winAnsi(w), REM_SIZE)
+            if (lineX + wW > remMaxRight && lineX > indentX) {
+                lines += 1
+                lineX = indentX
+            }
+            lineX += wW + remSpaceW
+        }
+        return lines
+    }
+
+    const drawRemark = (prefix: string, text: string) => {
+        if (prefix)
+            page.drawText(winAnsi(prefix), {
+                x: NOTATION_LEFT,
+                y: y - REM_SIZE,
+                size: REM_SIZE,
+                font: remPrefixFont,
+                color: remColor
+            })
+        const indentX = NOTATION_LEFT + (prefix ? remPrefixFont.widthOfTextAtSize(winAnsi(prefix), REM_SIZE) : 0)
+        let lineX = indentX
+        for (const w of remWords(text)) {
+            const t = winAnsi(w)
+            const wW = remTextFont.widthOfTextAtSize(t, REM_SIZE)
+            if (lineX + wW > remMaxRight && lineX > indentX) {
+                y -= META_ROW_H
+                lineX = indentX
+            }
+            page.drawText(t, { x: lineX, y: y - REM_SIZE, size: REM_SIZE, font: remTextFont, color: remColor })
+            lineX += wW + remSpaceW
+        }
+        y -= META_ROW_H
+    }
+
     // Beat-column x helpers (fixed monospaced cell grid).
     const beatLeftX = (sys: PdfSystemBlock, b: number) =>
         NOTATION_LEFT + (sys.beatStarts[Math.min(b, sys.beatStarts.length - 1)] ?? 0) * cellW
@@ -225,7 +277,10 @@ export async function generatePdf(model: PdfDocumentModel): Promise<Uint8Array> 
     type Run = { text: string; font: PDFFont; size: number; color: ReturnType<typeof rgb> }
     type PositionedRun = Run & { x: number }
     type Positioned = { x0: number; x1: number; size: number; runs: PositionedRun[] }
-    type MetaLine = { kind: 'metas'; metas: Positioned[] } | { kind: 'seq'; labels: string[] }
+    type MetaLine =
+        | { kind: 'metas'; metas: Positioned[] }
+        | { kind: 'seq'; labels: string[] }
+        | { kind: 'remark'; prefix: string; text: string }
 
     // Lays out one directive's runs at absolute x (no drawing, no y). Gradual tempo/dynamics
     // get a dotted fill across their beat span; right-aligned rows (goto/loop) end at the
@@ -305,6 +360,11 @@ export async function generatePdf(model: PdfDocumentModel): Promise<Uint8Array> 
                 lines.push({ kind: 'seq', labels: row.labels })
                 continue
             }
+            if (row.style === 'remark') {
+                flush()
+                lines.push({ kind: 'remark', prefix: row.prefix ?? '', text: row.value ?? '' })
+                continue
+            }
             const p = layoutMeta(row, sys, systemRight)
             if (cur.some((q) => p.x0 < q.x1 + MERGE_GAP && q.x0 < p.x1 + MERGE_GAP)) {
                 flush()
@@ -315,13 +375,18 @@ export async function generatePdf(model: PdfDocumentModel): Promise<Uint8Array> 
         return lines
     }
 
-    const linesHeight = (lines: MetaLine[]): number =>
-        lines.reduce((h, ln) => h + (ln.kind === 'seq' ? seqLineCount(ln.labels) : 1) * META_ROW_H, 0)
+    const metaLineRows = (ln: MetaLine): number =>
+        ln.kind === 'seq' ? seqLineCount(ln.labels) : ln.kind === 'remark' ? remarkLineCount(ln.prefix, ln.text) : 1
+    const linesHeight = (lines: MetaLine[]): number => lines.reduce((h, ln) => h + metaLineRows(ln) * META_ROW_H, 0)
 
     // Draws one packed line at the current y and advances y past it.
     const drawLine = (line: MetaLine) => {
         if (line.kind === 'seq') {
             drawSequence(line.labels)
+            return
+        }
+        if (line.kind === 'remark') {
+            drawRemark(line.prefix, line.text)
             return
         }
         const baseline = y - Math.max(...line.metas.map((m) => m.size))

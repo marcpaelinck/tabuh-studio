@@ -1,7 +1,8 @@
 # TODO / design — per-system remarks / annotations
 
-**Status:** Design only, not implemented. Goal: let the user attach one or more **remarks** to each
-system (gongan), for two uses: (1) **temporary editing aids** (e.g. the YouTube timestamp while
+**Status:** **IMPLEMENTED.** The design below is kept for context; the authoritative "as-built" summary
+is the final section ("Implementation — as built"). Goal: let the user attach one or more **remarks** to
+each system (gongan), for two uses: (1) **temporary editing aids** (e.g. the YouTube timestamp while
 transcribing), and (2) **instructive notes for the reader** (dance movements, interpretation hints).
 
 ## Where remarks live (data model)
@@ -159,3 +160,114 @@ unchanged).
 5. **Bulk remove scope** — score-wide only, or also per-system; confirmation UX.
 6. **Timestamp richness** — plain text vs. structured `video { url, seconds }` with a clickable link
    (recommended for the YouTube workflow).
+
+---
+
+# Implementation — as built
+
+What actually shipped (supersedes the design above where they differ). All front-end; **no backend
+changes**.
+
+## Decisions taken (from the user)
+
+- The flag is named **`personal`** (not `private`), to avoid implying confidentiality.
+- `personal` is **front-end only**: the data is still sent to everyone and round-trips untouched;
+  the front end merely hides/locks it to declutter. Visible & editable to the **owner and admins**.
+- Editing a `personal` remark shows the warning **"Do not include confidential information."**
+- Labels are a **fixed set** (no free text): `timestamp` and `part`. **At most one** label per remark.
+  A `timestamp` remark edits its body as an **`h:mm:ss`** field with validation.
+- **No bulk-remove** (dropped), **no `video`/deep-link attribute** (dropped — the user keeps the YouTube
+  tab and the app side by side, and a link would spawn a new video instance).
+- The remarks control is a **button-only** `SummaryItem` (no inline text field). The icon colours in when
+  the system has visible remarks; hovering lists them; clicking opens a drawer with the **execution**
+  look-and-feel.
+- Turning **`personal` on auto-switches `includeInPdf` off** (re-enablable).
+- `personal` remarks are **never copied** when copying a system.
+
+## Data model
+
+`frontend/src/typing/score.ts`:
+- `export type RemarkLabel = 'timestamp' | 'part'`
+- `export interface Remark { id; text; label?; personal?; includeInPdf?; createdAt? }`
+- `System.remarks?: Remark[]` (optional → backward-compatible; stored inside the score's JSON `content`,
+  no DB schema change).
+- `Score.ownerEmail?: string` — threaded onto the in-memory score from the DB record so the editor can
+  run the owner/admin check. Set in `useScoreReader.loadScoreFromDb` from `record.owner_email`.
+
+## Visibility rule (`frontend/src/utils/remarks.ts`)
+
+- `REMARK_LABELS`, `WARNING_PERSONAL`.
+- `canSeePersonalRemarks(score, userEmail, isAdmin)` → `isAdmin || !score.ownerEmail || ownerEmail === userEmail`
+  (a new/file score with no owner is treated as owned by the current user).
+- `visibleRemarks(remarks, canSeePersonal)` — drops `personal` ones when not allowed.
+- `formatRemark(r)` → `"label: text"` (tooltip/PDF). `isValidTimestamp(v)` — allows `h:mm:ss`/`mm:ss`/`m:ss`
+  and empty (while still being typed).
+
+## UI
+
+- **Icon:** `frontend/src/reacticons/TsRemarkIcon.tsx` — speech bubble + three lines + bottom-left tail
+  (matches the user's reference image), same `Ts*Icon` SVG convention.
+- **SummaryItem** (`frontend/src/components/editor/SummaryItem.tsx`): new `remarks` item, `hasfield: false`,
+  `fieldeditor: 'remarksform'`. Reads `useAuth()` → `canSeePersonal`; `visRemarks = visibleRemarks(...)`.
+  Icon colour `tsBlue` when `visRemarks.length > 0` else grey `#c0c0c0`. `buttonTooltip` lists the visible
+  remarks (personal marked 🔒) or a help string; rendered multi-line via a new `buttonTooltipPre` flag that
+  adds `whitespace-pre-wrap` to the button Tooltip. The button-only drawer renders outside the field slot.
+  The existing `ExecutionFormContext` "a drawer is open" signal now also fires for `remarks` (editor inert
+  while open).
+- **Drawer** (`frontend/src/components/editor/RemarksForm.tsx`): modelled on `ExecutionForm` (non-modal
+  `Drawer`, Cancel/Confirm). List of remarks + detail panel: label `SelectPicker` (`(no label)` / timestamp
+  / part), body (`Input as="textarea"`, or an `h:mm:ss` `Input` when label is timestamp, with inline
+  validation), **Personal** `Toggle` (owner/admin only; shows the warning; turning it on clears
+  `includeInPdf`), **Include in PDF** `Toggle`. On Confirm: empty-text remarks are dropped, and **hidden
+  personal remarks are merged back in** (`[...hidden, ...cleaned]`) so a non-owner editing never drops the
+  owner's personal remarks. Blocks confirm while any timestamp is invalid.
+- **Placement** (`frontend/src/components/editor/SystemNode.tsx`): a new `SCol` after `kempli`, passing
+  `score={currentScore}`. The column is sized to the button: **no `span`** + inline `style={{ flex: '0 0 auto' }}`.
+  (Pitfall: rsuite `span="auto"` is NOT fit-content — it maps to `rs-col-auto-xs { flex-grow: 1 }` and
+  *expands* the column. A numeric span sets a grid %; omitting span + `flex:0 0 auto` gives content width.)
+
+## Persistence & copy
+
+- The drawer mutates `systemData.remarks` then calls `execute('remarks')`; `useScoreManager`'s
+  `updateScoreFromItemAction` has a `case 'remarks'` (clone carries the mutation — same pattern as
+  `execution`).
+- Copy: `SystemActionValue.copyRemarks?: boolean`; `SystemMenu` copy dialog has an **Include remarks**
+  toggle (default on). The copy handler copies **non-personal** remarks only, with fresh `id`s.
+
+## PDF export
+
+- `pdfModel.ts`: `PdfMetaStyle` gains `'remark'`; `BuildPdfOptions.includePersonalRemarks?: boolean`;
+  `buildSystemBlock` emits remark rows (those with `includeInPdf`, personal only when allowed) at the end
+  of the `below` block, newlines collapsed to spaces.
+- `pdfGenerator.ts`: `metaFont('remark')` (grey, size 8); a dedicated wrapped `MetaLine` kind `'remark'`
+  with `drawRemark` + `remarkLineCount` (word-wrap with a hanging indent under the `label:` prefix),
+  handled in `packLines` / `linesHeight` / `drawLine`.
+- `useScoreReader.openScoreAsPdf` passes `includePersonalRemarks: canSeePersonalRemarks(score, user?.email, isAdmin)`.
+
+## Files touched / added
+
+Added: `utils/remarks.ts`, `reacticons/TsRemarkIcon.tsx`, `components/editor/RemarksForm.tsx`.
+Changed: `typing/score.ts`, `componentlogic/useScoreReader.ts`, `componentlogic/useScoreManager.tsx`,
+`components/editor/SummaryItem.tsx`, `components/editor/SystemNode.tsx`, `components/editor/SystemMenu.tsx`,
+`componentlogic/export/pdfModel.ts`, `componentlogic/export/pdfGenerator.ts`.
+
+## Verification
+
+`npx tsc -b` is clean (filtering the pre-existing `basetypes.ts` path-mapping errors). The full bundler
+build could not run in the sandbox (Rolldown's native Linux binary is absent in the Windows-installed
+`node_modules`) — build locally to confirm bundling.
+
+## Not done / possible follow-ups
+
+Bulk-remove by label, the structured video deep-link, a show/hide-by-label view filter, a score-wide
+remarks overview, per-label default `includeInPdf`, and explicit reordering were all left out (either
+dropped by the user or deferred).
+
+## Implementation decisions and answers to open questions
+- The term `private` should be renamed to `personal` which better reflects the functionality. `private` might suggest confidentiality.
+- When the user marks a remark as `personal`, a warning 'Do not include confidential information.' should be displayed while it is being edited.
+- Only a fixed number of labels should be offered, no free labels. To start with: 'timestamp' and 'part'. A remark may contain at most one label. A 'timestamp' should enable input with format 'h:mm:ss'.
+- Bulk-remove functionality should be omitted.
+- `personal` remarks should not be copied.
+- Skip the video attribute, 'timestamp' is sufficient for now. Reason: my way of working is to have the Youtube video and the Tabuh.Studio app open side-by-side. A clickable link would open a new Youtube instance which is not desirable. And I suppose that there is no way to cause the clickable link to relocate the video cursor in the active Youtube browser tab.
+- The remark button should be a SummaryItem containing only a button (no text field next to it). Clicking the button should open a drawer with the same look-and-feel as that of the 'execution' item.

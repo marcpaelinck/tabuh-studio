@@ -91,7 +91,7 @@ export const SystemNode = memo(function SystemNode({
     }, [])
 
     const [playbackCursor, setPlaybackCursor] = useState<EditorCursor | null>(null)
-    const { orchestraPositions, beatPosition, orchestra, structureVersion } = useScoreStore()
+    const { orchestraPositions, beatPosition, orchestra, structureVersion, currentScore } = useScoreStore()
 
     const compactNotationRef = useRef<HTMLDivElement>(null)
     const expandedNotationRef = useRef<HTMLDivElement>(null)
@@ -286,9 +286,20 @@ export const SystemNode = memo(function SystemNode({
                             })}
                     />
                 </SCol>
+                {/* Shrink to the button's width: no span (which would set a grid %), flex 0 0 auto so
+                    the column neither grows (span="auto" → flex-grow:1) nor stretches to a % width. */}
+                <SCol style={{ flex: '0 0 auto' }} data-tour={`${tourPrefix}-remarks`}>
+                    <SummaryItem
+                        item="remarks"
+                        sysData={systemData}
+                        score={currentScore}
+                        execute={execute}
+                        disabled={headerDisabled}
+                    />
+                </SCol>
             </>
         )
-    }, [systemData, headerDisabled, labelDict])
+    }, [systemData, headerDisabled, labelDict, currentScore])
 
     // Generate the content in a fixed sorting order.
     const sortedStaffEntries = _.entries(systemData.staffs).sort(

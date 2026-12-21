@@ -50,6 +50,22 @@ export interface GroupedNotation {
     positions: Position[] // 1..n; a single-position group is a "solo" line
     notation: NoteSymbol[] // flat, space-padded compact symbols (measures concatenated)
 }
+// A remark / annotation attached to a system (gongan). Two uses: temporary editing aids
+// (e.g. a video timestamp while transcribing) and instructive notes for the reader.
+// `label` is a single fixed category (no free labels). `personal` is a FRONT-END-ONLY
+// visibility/edit restriction (owner + admins) to avoid cluttering the view for others — it
+// is NOT a confidentiality control (the data is still delivered to every viewer).
+export type RemarkLabel = 'timestamp' | 'part'
+
+export interface Remark {
+    id: string // stable uuid (edit / remove / copy)
+    text: string // remark body; multiline allowed. For a 'timestamp' label this holds an h:mm:ss value.
+    label?: RemarkLabel // at most one label
+    personal?: boolean // owner/admin-only visibility & edit (front-end declutter, not security)
+    includeInPdf?: boolean // render in the PDF export
+    createdAt?: string // optional metadata
+}
+
 // Subdivision of a score, typically spans one gongan
 
 export type System = {
@@ -64,6 +80,7 @@ export type System = {
     kempli: KempliSetting
     label?: string
     execution?: ExecutionItem[]
+    remarks?: Remark[] // user annotations (editing aids / reader instructions)
     copyFrom?: string // Label of the system of which the current system is a copy
     copyFromUuid?: string // UUID of the system of which the current system is a copy
 }
@@ -76,6 +93,10 @@ export type Score = {
     parts?: Record<string, UUID[]> // deprecated
     positions: Position[]
     systems: System[]
+    // Email of the score's owner, threaded in from the DB record on load (see useScoreReader).
+    // Used front-end to decide who may see/edit `personal` remarks. Absent for new/file scores,
+    // which are treated as owned by the current user.
+    ownerEmail?: string
 }
 
 // Return type for the validation of a Score object
@@ -103,4 +124,6 @@ export interface SystemActionValue {
     mode?: CopyMode
     /** Copy: positions whose group notation should be cleared (deselected in the copy dialog). */
     omitPositions?: Position[]
+    /** Copy: whether to carry the source system's remarks (personal remarks are never copied). */
+    copyRemarks?: boolean
 }
