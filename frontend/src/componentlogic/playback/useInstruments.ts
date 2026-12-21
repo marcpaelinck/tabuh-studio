@@ -66,7 +66,7 @@ const createSampler = ({
 }
 
 const createSamplers = (): Record<string, Tone.Sampler> => {
-    // Tone.getDestination().volume.value = 5
+    Tone.getDestination().volume.value = 8
     const entries = Object.entries(positionConfigs).map(([position, config]) => {
         return [
             position,
