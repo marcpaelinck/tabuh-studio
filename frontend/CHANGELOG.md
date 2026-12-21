@@ -177,3 +177,7 @@ Initial release
 ## 1.1.23 2026-12-21
 
 - `Changed` Minor tweaking of playback volume settings
+
+## 1.1.24 2026-12-21
+
+- `Added` Remarks can now be added to each system.
