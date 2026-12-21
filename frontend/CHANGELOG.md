@@ -173,3 +173,7 @@ Initial release
 ## 1.1.22 2026-12-13
 
 - `Fixed` Grace note octave is now set correctly
+
+## 1.1.23 2026-12-21
+
+- `Changed` Minor tweaking of playback volume settings
