@@ -1,0 +1,125 @@
+# TODO / design — focus dimming/boosting via per-instrument volume nodes
+
+**Status:** Design only, not implemented. Goal: replace the current **velocity-based** focus dimming with
+a per-instrument **`Tone.Volume`** node (gain in dB), so a non-focused instrument can be attenuated **and**
+a focused instrument can be **boosted past its default volume** — the same mechanism just introduced for
+the kempli volume.
+
+## Background — how focus dimming works today
+
+When a focus (and optionally a panggul) is selected, every note of a **non-focused** instrument is played
+quieter. This is done by scaling the note **velocity** in `createInstrument().play`
+(`frontend/src/componentlogic/playback/useInstruments.ts`):
+
+```ts
+const dimValue =
+    currentFocus.length == 0 ||
+    (activePanggul.length > 0 && activePanggul.includes(position)) ||
+    (activePanggul.length == 0 && currentFocus.includes(position)) ||
+    alwaysFocusPositions.includes(position)
+        ? 1
+        : dimRateNonFocusedInstruments            // 0.2
+…
+sampler?.triggerAttackRelease(indices, duration, time, params.velocity * dimValue)
+```
+
+So a focused (or always-focus, or "no focus selected") instrument plays at `velocity * 1`; everything
+else at `velocity * 0.2`. `focusRef` / `panggulRef` hold the current selections and are kept up to date by
+effects in `useInstruments`.
+
+**Limitations of the velocity approach:**
+- It can only **attenuate**. Velocity is roughly 0..1, so there is no clean way to make the focused
+  instrument *louder than its natural level* — you can only make the others quieter.
+- It is applied **per note at trigger time**, so a focus change mid-playback only affects *subsequently
+  triggered* notes, not notes already sounding.
+- It is entangled with dynamics (velocity also carries the `pp..ff` dynamics), so "focus dim" and
+  "musical dynamics" share one scalar.
+
+## Precedent — the kempli volume (already implemented)
+
+The kempli volume feature added a **gain node in the sampler chain** instead of touching velocity
+(`useInstruments.ts`):
+
+```ts
+const beatVolume = new Tone.Volume(0)                 // module-level gain node (dB)
+// in createSampler, for the beat position:
+new Tone.Sampler({ … }).chain(beatVolume, Tone.getDestination())
+// applied live on slider change:
+beatVolume.volume.value = kempliLevelToDb(kempliVolume) // 0..100 → 0..+15 dB (config.ts)
+```
+
+A `Tone.Volume.volume` is an `AudioParam`, so setting it affects the output **immediately and
+continuously** (including notes already sounding) — which is exactly what we want for focus. This TODO
+generalises that one node to **one per position**.
+
+## Proposed approach
+
+### 1. One `Tone.Volume` node per position
+
+Build a `Record<Position, Tone.Volume>` alongside the samplers and splice each into its sampler's chain
+(`sampler → volume → destination`), replacing the one-off `beatVolume`. The beat position's node is simply
+the one the kempli slider also writes to (see §4).
+
+### 2. Focus/panggul → gain in dB
+
+A pure helper (e.g. in `config.ts`) turns the focus state into a per-position dB offset, reusing the exact
+predicate above so behaviour matches:
+
+```ts
+// non-focused → FOCUS_DIM_DB (negative), focused/always-focus/no-focus → FOCUS_BOOST_DB (0 or positive)
+focusGainDb(isFocused: boolean): number
+export const FOCUS_DIM_DB = -14     // ≈ today's 0.2 velocity (20*log10(0.2) ≈ -14 dB)
+export const FOCUS_BOOST_DB = 0     // raise to e.g. +6 to enhance the focused instrument past default
+```
+
+"Focused" is computed with the current rule: focus empty → all focused; else a position is focused if it
+is in the active panggul (when one is selected) or in the focus set, or it is an `alwaysFocusPositions`
+member (kempli, gongs).
+
+### 3. Apply on focus/panggul change, and drop the velocity scaling
+
+In the effects that already track `selectedFocusOption` / `selectedPanggulOption`, set every position's
+`volumes[pos].volume.value` from `focusGainDb(...)`. Then **remove `dimValue` from the velocity** in
+`play()` (velocity carries only musical dynamics again):
+
+```ts
+sampler?.triggerAttackRelease(indices, duration, time, params.velocity)
+```
+
+Consider `volume.rampTo(db, 0.02)` instead of an instant set to avoid a zipper click when focus changes
+mid-sustain.
+
+### 4. Reconcile with the kempli volume on the beat position
+
+The beat position (KEMPLI / TAWATAWA) is `alwaysFocus` (never dimmed) **and** has the kempli slider. With
+one node per position, its value should be the **sum** of both contributions, from a single writer:
+
+```ts
+volumes[beatPosition].volume.value = focusGainDb(true) + kempliLevelToDb(kempliVolume)   // focus part is 0 for always-focus
+```
+
+So the beat node's effect keys on both `kempliVolume` and the focus state. Non-beat nodes depend on focus
+state only. Keep one effect that recomputes all nodes, or split (beat vs rest) — but the beat node must not
+be written by two independent effects that clobber each other.
+
+## Files likely touched
+
+- `frontend/src/componentlogic/playback/useInstruments.ts` — per-position `Tone.Volume` nodes in the
+  chains; apply `focusGainDb` (+ kempli term on the beat node) on focus/panggul/kempli change; remove
+  `velocity * dimValue` from `play()`.
+- `frontend/src/config/config.ts` — `FOCUS_DIM_DB`, `FOCUS_BOOST_DB`, `focusGainDb()` (and keep
+  `dimRateNonFocusedInstruments` only if still referenced elsewhere).
+
+## Open questions (decide at implementation time)
+
+1. **Dim depth** — keep the current feel (`FOCUS_DIM_DB ≈ -14 dB`, matching velocity 0.2) or make it
+   deeper/shallower.
+2. **Boost** — fixed `FOCUS_BOOST_DB` (e.g. +6), or **user-adjustable** via a slider like the kempli one
+   (and if so, one global focus-boost or per-orchestra)?
+3. **Beat-node reconciliation** — single all-positions effect vs. separate beat/rest effects (must avoid
+   double-writes to the beat node).
+4. **Ramp vs instant** — `rampTo` to avoid clicks on focus change (recommended) vs. immediate set.
+5. **Panggul semantics** — confirm the gain uses the same focus/panggul predicate as today (panggul, when
+   active, defines the "focused" set).
+6. **MIDI export** — focus dimming is playback-only; confirm the MIDI/PDF paths are unaffected (they derive
+   from notation, not these nodes).
