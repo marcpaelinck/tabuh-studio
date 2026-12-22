@@ -220,7 +220,7 @@ export async function generatePdf(model: PdfDocumentModel): Promise<Uint8Array> 
     }
 
     // Remark line: "<label>: " (bold) + body (regular), word-wrapped to the page width with a
-    // hanging indent under the body, mirroring the sequence layout.
+    // hanging indent under the body, mirroring the sequence layout. `prefix` is the display label.
     const REM_SIZE = 8
     const remPrefixFont = f.helvBold
     const remTextFont = f.helv

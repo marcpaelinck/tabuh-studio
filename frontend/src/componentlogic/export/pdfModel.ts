@@ -26,7 +26,7 @@ import type {
     SuppressItem,
     TempoItem
 } from '../../typing/execution'
-import type { Score, System } from '../../typing/score'
+import type { Remark, Score, System } from '../../typing/score'
 import { compactGroupLabel } from '../../utils/compactGroupLabel'
 import { executionManager } from '../playback/executionManager'
 
@@ -354,29 +354,43 @@ function buildSystemBlock(
         }
     }
 
-    // ABOVE: label first, then suppress, then tempo + dynamics last.
+    // Remarks flagged for the PDF (personal ones only when the exporter may see them), split by
+    // side ('above'/'below', default below) and order ('first'/'last', default last). Newlines are
+    // collapsed to spaces; `prefix` is the display label ("timestamp: " / "part: "). The renderer
+    // word-wraps the text.
+    const toRemarkRow = (r: Remark): PdfMetaRow => ({
+        style: 'remark',
+        align: 'left',
+        fromBeat: 0,
+        toBeat: 0,
+        prefix: r.label ? `${r.label}: ` : undefined,
+        value: r.text.replace(/\s*\n\s*/g, ' ').trim()
+    })
+    const pdfRemarks = (sys.remarks ?? [])
+        .filter((r) => r.includeInPdf && (includePersonal || !r.personal))
+        .filter((r) => r.text.replace(/\s*\n\s*/g, ' ').trim() !== '')
+    const firstOn = (side: 'above' | 'below') =>
+        pdfRemarks.filter((r) => (r.pdfPlacement ?? 'below') === side && r.pdfOrder === 'first').map(toRemarkRow)
+    const lastOn = (side: 'above' | 'below') =>
+        pdfRemarks.filter((r) => (r.pdfPlacement ?? 'below') === side && (r.pdfOrder ?? 'last') !== 'first').map(toRemarkRow)
+
+    // ABOVE: remark(first) · label · suppress · tempo · dynamics · remark(last).
     const above: PdfMetaRow[] = [
+        ...firstOn('above'),
         ...labelRows,
         ...suppressRows,
         ...(exclude.has('tempo') ? [] : tempoRows),
-        ...dynamicsRows
+        ...dynamicsRows,
+        ...lastOn('above')
     ]
-    // Remarks flagged for the PDF (personal ones only when the exporter may see them). Newlines are
-    // collapsed to spaces; the renderer word-wraps the text to the page width.
-    const remarkRows: PdfMetaRow[] = (sys.remarks ?? [])
-        .filter((r) => r.includeInPdf && (includePersonal || !r.personal))
-        .map((r) => ({
-            style: 'remark' as const,
-            align: 'left' as const,
-            fromBeat: 0,
-            toBeat: 0,
-            prefix: r.label ? `${r.label}: ` : undefined,
-            value: r.text.replace(/\s*\n\s*/g, ' ').trim()
-        }))
-        .filter((r) => (r.value ?? '') !== '')
-
-    // BELOW order mirrors the Python: loop, goto, sequence; remarks last.
-    const below: PdfMetaRow[] = [...loopRows, ...gotoRows, ...sequenceRows, ...remarkRows]
+    // BELOW: remark(first) · loop · goto · sequence · remark(last).
+    const below: PdfMetaRow[] = [
+        ...firstOn('below'),
+        ...loopRows,
+        ...gotoRows,
+        ...sequenceRows,
+        ...lastOn('below')
+    ]
 
     return { gonganId: sys.id, columnCount, beatStarts, beatEnds, kempliColumns, above, rows, below }
 }

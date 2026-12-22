@@ -63,6 +63,8 @@ export interface Remark {
     label?: RemarkLabel // at most one label
     personal?: boolean // owner/admin-only visibility & edit (front-end declutter, not security)
     includeInPdf?: boolean // render in the PDF export
+    pdfPlacement?: 'above' | 'below' // PDF: which side of the system (default 'below')
+    pdfOrder?: 'first' | 'last' // PDF: position among that side's annotations (default 'last')
     createdAt?: string // optional metadata
 }
 

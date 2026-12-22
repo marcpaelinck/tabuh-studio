@@ -4,11 +4,17 @@
 
 import type { Remark, RemarkLabel, Score } from '../typing/score'
 
-/** The fixed set of remark labels offered in the editor (no free labels). */
-export const REMARK_LABELS: { value: RemarkLabel; label: string }[] = [
-    { value: 'timestamp', label: 'timestamp' },
-    { value: 'part', label: 'part' }
+/** The fixed set of remark labels offered in the editor (no free labels). Each has a monochrome
+ *  (text-style) unicode icon shown in place of the name in the button tooltip / remark list. */
+export const REMARK_LABELS: { value: RemarkLabel; label: string; icon: string }[] = [
+    { value: 'timestamp', label: 'timestamp', icon: '⧗' }, // U+29D7 black hourglass
+    { value: 'part', label: 'part', icon: '§' } // U+2314 sector (pie segment)
 ]
+
+/** The icon for a label (empty string if unknown). */
+export function labelIcon(label: RemarkLabel): string {
+    return REMARK_LABELS.find((l) => l.value === label)?.icon ?? ''
+}
 
 export const WARNING_PERSONAL = 'Do not include confidential information.'
 
@@ -33,10 +39,11 @@ export function visibleRemarks(remarks: Remark[] | undefined, canSeePersonal: bo
     return canSeePersonal ? remarks : remarks.filter((r) => !r.personal)
 }
 
-/** One-line display of a remark, e.g. `timestamp: 1:02:03` or `pengawak`. Used in the tooltip/PDF. */
+/** One-line display of a remark for the tooltip / remark list, e.g. `⧗ 1:02:03` or `pengawak`.
+ *  The label is shown as its monochrome icon (not its name). The PDF uses the label name instead. */
 export function formatRemark(r: Remark): string {
     const body = r.text?.trim() ?? ''
-    return r.label ? `${r.label}: ${body}` : body
+    return r.label ? `${labelIcon(r.label)} ${body}` : body
 }
 
 /**

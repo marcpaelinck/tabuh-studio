@@ -176,6 +176,8 @@ changes**.
 - Editing a `personal` remark shows the warning **"Do not include confidential information."**
 - Labels are a **fixed set** (no free text): `timestamp` and `part`. **At most one** label per remark.
   A `timestamp` remark edits its body as an **`h:mm:ss`** field with validation.
+- Each label has a **monochrome unicode icon** (`timestamp` → ⧗ U+29D7 hourglass, `part` → ⌔ U+2314
+  sector) shown in place of the name in the button tooltip / remark list — **on-screen only** (see PDF).
 - **No bulk-remove** (dropped), **no `video`/deep-link attribute** (dropped — the user keeps the YouTube
   tab and the app side by side, and a link would spawn a new video instance).
 - The remarks control is a **button-only** `SummaryItem` (no inline text field). The icon colours in when
@@ -183,12 +185,17 @@ changes**.
   look-and-feel.
 - Turning **`personal` on auto-switches `includeInPdf` off** (re-enablable).
 - `personal` remarks are **never copied** when copying a system.
+- When `includeInPdf` is on, two selectors set the PDF position: **above/below** the system and
+  **first/last** among that side's annotations. (Showing the label *icons* in the PDF was considered but
+  dropped — the standard PDF fonts lack the glyphs and drawing vector shapes was too complex for the
+  payoff — so the PDF shows the label **name** as text, `"timestamp: "` / `"part: "`.)
 
 ## Data model
 
 `frontend/src/typing/score.ts`:
 - `export type RemarkLabel = 'timestamp' | 'part'`
-- `export interface Remark { id; text; label?; personal?; includeInPdf?; createdAt? }`
+- `export interface Remark { id; text; label?; personal?; includeInPdf?; pdfPlacement?; pdfOrder?; createdAt? }`
+  where `pdfPlacement?: 'above' | 'below'` (default below) and `pdfOrder?: 'first' | 'last'` (default last).
 - `System.remarks?: Remark[]` (optional → backward-compatible; stored inside the score's JSON `content`,
   no DB schema change).
 - `Score.ownerEmail?: string` — threaded onto the in-memory score from the DB record so the editor can
@@ -196,12 +203,13 @@ changes**.
 
 ## Visibility rule (`frontend/src/utils/remarks.ts`)
 
-- `REMARK_LABELS`, `WARNING_PERSONAL`.
+- `REMARK_LABELS` (each with a monochrome `icon`), `WARNING_PERSONAL`, `labelIcon(label)`.
 - `canSeePersonalRemarks(score, userEmail, isAdmin)` → `isAdmin || !score.ownerEmail || ownerEmail === userEmail`
   (a new/file score with no owner is treated as owned by the current user).
 - `visibleRemarks(remarks, canSeePersonal)` — drops `personal` ones when not allowed.
-- `formatRemark(r)` → `"label: text"` (tooltip/PDF). `isValidTimestamp(v)` — allows `h:mm:ss`/`mm:ss`/`m:ss`
-  and empty (while still being typed).
+- `formatRemark(r)` → `"<icon> text"` for the on-screen tooltip / remark list (the PDF builds its own
+  `"label: "` text prefix instead). `isValidTimestamp(v)` — allows `h:mm:ss`/`mm:ss`/`m:ss` and empty
+  (while still being typed).
 
 ## UI
 
@@ -218,9 +226,10 @@ changes**.
   `Drawer`, Cancel/Confirm). List of remarks + detail panel: label `SelectPicker` (`(no label)` / timestamp
   / part), body (`Input as="textarea"`, or an `h:mm:ss` `Input` when label is timestamp, with inline
   validation), **Personal** `Toggle` (owner/admin only; shows the warning; turning it on clears
-  `includeInPdf`), **Include in PDF** `Toggle`. On Confirm: empty-text remarks are dropped, and **hidden
-  personal remarks are merged back in** (`[...hidden, ...cleaned]`) so a non-owner editing never drops the
-  owner's personal remarks. Blocks confirm while any timestamp is invalid.
+  `includeInPdf`), **Include in PDF** `Toggle`. When Include-in-PDF is on, two `RadioGroup`s appear —
+  **Side** (above/below) and **Order** (first/last) — defaulting to below/last. On Confirm: empty-text
+  remarks are dropped, and **hidden personal remarks are merged back in** (`[...hidden, ...cleaned]`) so a
+  non-owner editing never drops the owner's personal remarks. Blocks confirm while any timestamp is invalid.
 - **Placement** (`frontend/src/components/editor/SystemNode.tsx`): a new `SCol` after `kempli`, passing
   `score={currentScore}`. The column is sized to the button: **no `span`** + inline `style={{ flex: '0 0 auto' }}`.
   (Pitfall: rsuite `span="auto"` is NOT fit-content — it maps to `rs-col-auto-xs { flex-grow: 1 }` and
@@ -237,11 +246,14 @@ changes**.
 ## PDF export
 
 - `pdfModel.ts`: `PdfMetaStyle` gains `'remark'`; `BuildPdfOptions.includePersonalRemarks?: boolean`;
-  `buildSystemBlock` emits remark rows (those with `includeInPdf`, personal only when allowed) at the end
-  of the `below` block, newlines collapsed to spaces.
-- `pdfGenerator.ts`: `metaFont('remark')` (grey, size 8); a dedicated wrapped `MetaLine` kind `'remark'`
-  with `drawRemark` + `remarkLineCount` (word-wrap with a hanging indent under the `label:` prefix),
-  handled in `packLines` / `linesHeight` / `drawLine`.
+  `buildSystemBlock` emits remark rows (those with `includeInPdf`, personal only when allowed), newlines
+  collapsed to spaces, with a `"label: "` text prefix. The rows are **split by `pdfPlacement` and
+  `pdfOrder`**: `firstOn(side)` rows prepend and `lastOn(side)` rows append to that side's block, so the
+  `above` block is `remark(first) · label · suppress · tempo · dynamics · remark(last)` and `below` is
+  `remark(first) · loop · goto · sequence · remark(last)`.
+- `pdfGenerator.ts`: `metaFont('remark')` (uses the `GOLD` colour, size 8); a dedicated wrapped `MetaLine`
+  kind `'remark'` with `drawRemark` + `remarkLineCount` (word-wrap with a hanging indent under the
+  `label:` prefix), handled in `packLines` / `linesHeight` / `drawLine`.
 - `useScoreReader.openScoreAsPdf` passes `includePersonalRemarks: canSeePersonalRemarks(score, user?.email, isAdmin)`.
 
 ## Files touched / added

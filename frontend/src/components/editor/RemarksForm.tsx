@@ -11,7 +11,7 @@
 import MinusIcon from '@rsuite/icons/Minus'
 import PlusIcon from '@rsuite/icons/Plus'
 import { useEffect, useState, type Dispatch, type ReactNode } from 'react'
-import { Button, Divider, Drawer, IconButton, Input, List, SelectPicker, Toggle } from 'rsuite'
+import { Button, Divider, Drawer, IconButton, Input, List, Radio, RadioGroup, SelectPicker, Toggle } from 'rsuite'
 import { v4 as uuidv4 } from 'uuid'
 import type { Remark, RemarkLabel, System } from '../../typing/score'
 import { formatRemark, isValidTimestamp, REMARK_LABELS, visibleRemarks, WARNING_PERSONAL } from '../../utils/remarks'
@@ -80,7 +80,9 @@ export function RemarksForm({ systemData, title, open, canSeePersonal, setOpen, 
                 {items.map((r, idx) => (
                     <List.Item
                         key={r.id}
-                        className={'h-9 pt-0 pb-0 items-center flex ' + (idx === selected ? 'font-bold bg-amber-100' : '')}>
+                        className={
+                            'h-9 pt-0 pb-0 items-center flex ' + (idx === selected ? 'font-bold bg-amber-100' : '')
+                        }>
                         <div className="flex items-center gap-1 w-full" onClick={() => setSelected(idx)}>
                             {r.personal && <span title="personal">🔒</span>}
                             <span className={invalidTimestamp(r) ? 'text-red-600' : ''}>
@@ -119,7 +121,9 @@ export function RemarksForm({ systemData, title, open, canSeePersonal, setOpen, 
                                     onChange={(v) => patch(selected, { text: v })}
                                 />
                                 {invalidTimestamp(current) && (
-                                    <div className="text-xs text-red-600 mt-1">Use the format h:mm:ss (e.g. 1:02:03).</div>
+                                    <div className="text-xs text-red-600 mt-1">
+                                        Use the format h:mm:ss (e.g. 1:02:03).
+                                    </div>
                                 )}
                             </>
                         ) : (
@@ -140,7 +144,10 @@ export function RemarksForm({ systemData, title, open, canSeePersonal, setOpen, 
                                     // Turning a remark personal switches off "include in PDF" (personal
                                     // notes are not meant for the printed score; the user can re-enable it).
                                     onChange={(v) =>
-                                        patch(selected, v ? { personal: true, includeInPdf: false } : { personal: false })
+                                        patch(
+                                            selected,
+                                            v ? { personal: true, includeInPdf: false } : { personal: false }
+                                        )
                                     }
                                 />
                                 <span className="text-xs">Personal (only you and admins see this)</span>
@@ -149,9 +156,49 @@ export function RemarksForm({ systemData, title, open, canSeePersonal, setOpen, 
                         </div>
                     )}
 
-                    <div className="flex items-center gap-2">
-                        <Toggle checked={!!current.includeInPdf} onChange={(v) => patch(selected, { includeInPdf: v })} />
-                        <span className="text-xs">Include in PDF export</span>
+                    <div>
+                        <div className="flex items-center gap-2">
+                            <Toggle
+                                checked={!!current.includeInPdf}
+                                onChange={(v) =>
+                                    patch(
+                                        selected,
+                                        v
+                                            ? {
+                                                  includeInPdf: true,
+                                                  pdfPlacement: current.pdfPlacement ?? 'below',
+                                                  pdfOrder: current.pdfOrder ?? 'last'
+                                              }
+                                            : { includeInPdf: false }
+                                    )
+                                }
+                            />
+                            <span className="text-xs">Include in PDF export</span>
+                        </div>
+                        {current.includeInPdf && (
+                            <div className="flex flex-col gap-2 mt-2 pl-1">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-xs w-12">Placing</span>
+                                    <RadioGroup
+                                        inline
+                                        value={current.pdfPlacement ?? 'above'}
+                                        onChange={(v) => patch(selected, { pdfPlacement: v as 'above' | 'below' })}>
+                                        <Radio value="above">above</Radio>
+                                        <Radio value="below">below</Radio>
+                                    </RadioGroup>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-xs w-12">Order</span>
+                                    <RadioGroup
+                                        inline
+                                        value={current.pdfOrder ?? 'first'}
+                                        onChange={(v) => patch(selected, { pdfOrder: v as 'first' | 'last' })}>
+                                        <Radio value="first">first</Radio>
+                                        <Radio value="last">last</Radio>
+                                    </RadioGroup>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
