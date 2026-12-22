@@ -181,3 +181,7 @@ Initial release
 ## 1.1.24 2026-12-21
 
 - `Added` Remarks can now be added to each system.
+
+## 1.1.24a 2026-12-22
+
+- `Added` Slider to enhance the beat volume.

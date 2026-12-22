@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { BsBullseye, BsMusicNoteList, BsPlayCircle, BsSpeedometer2 } from 'react-icons/bs'
+import { BsBullseye, BsMusicNoteList, BsPlayCircle, BsSpeedometer2, BsVolumeUp } from 'react-icons/bs'
 import type { MobileTab } from '../stores/useUserSettingsStore'
 
 interface MobileBottomNavProps {
@@ -17,7 +17,8 @@ const ITEMS: { tab: MobileTab; label: string; icon: JSX.Element }[] = [
     { tab: 'player', label: 'Player', icon: <BsPlayCircle /> },
     { tab: 'scores', label: 'Scores', icon: <BsMusicNoteList /> },
     { tab: 'focus', label: 'Focus', icon: <BsBullseye /> },
-    { tab: 'speed', label: 'Speed', icon: <BsSpeedometer2 /> }
+    { tab: 'speed', label: 'Speed', icon: <BsSpeedometer2 /> },
+    { tab: 'beat', label: 'Beat', icon: <BsVolumeUp /> }
 ]
 
 /**

@@ -43,6 +43,15 @@ export const dynamicsToNumber: Record<DynamicsValue, number> = {
 }
 export const defaultDynamics: number = 0.67 // mf
 export const defaultBeatFrequency = 4 // Default beat (kempli) frequency used for systems where kempli.state === 'off'
+
+// Kempli (beat-instrument) volume: maps the 0–100 UI level to a dB value, linear in dB around the
+// positionConfigs default D — 0 → D-25 dB, 50 → D (unchanged), 100 → D+25 dB.
+export const MAX_KEMPLI_AMPLIFICATION_IN_DB = 20 // max. amplification (minimum = 0)
+export const defaultKempliVolume = 0 // midpoint = positionConfigs default
+export function kempliLevelToDb(level: number): number {
+    const clamped = Math.max(0, Math.min(100, level))
+    return (clamped * MAX_KEMPLI_AMPLIFICATION_IN_DB) / 100
+}
 export const AVERAGE_ATTACK_DELAY = 0.01 // (seconds) Average deviation of the note attack time for a more 'natural' effect
 export const noCursor: EditorCursor = { sysUuid: '', beatSlice: { start: 0, end: 0 }, lastColumn: 0 } // 'null' value for the playback cursor of the editor
 

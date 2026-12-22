@@ -7,10 +7,12 @@ import {
     AVERAGE_ATTACK_DELAY,
     baseNoteSubdivision,
     dimRateNonFocusedInstruments,
+    kempliLevelToDb,
     NOTES,
     playerOutroTime,
     SOUNDS_FOLDER
 } from '../../config/config'
+import { useScoreStore } from '../../stores/useScoreStore'
 import { useUserSelectionStore } from '../../stores/useUserSettingsStore'
 import type { SamplerFunctionParameters } from '../../typing/playback'
 import { debug } from '../../utils/debugger'
@@ -42,6 +44,8 @@ const lowpassFilter = new Tone.Filter({
     rolloff: -48 // Steepness (-12, -24, or -48 dB/octave)
 })
 
+const beatVolume = new Tone.Volume(0)
+
 // @ts-expect-error lowpassFilter disabled due to distortion
 function lowpassFrequency(velocity: number): number {
     const minFreq = 100
@@ -50,27 +54,36 @@ function lowpassFrequency(velocity: number): number {
 }
 
 const createSampler = ({
+    position,
+    isBeatPosition,
     isMelodic,
     samples,
     volume
 }: {
+    position: Position
+    isBeatPosition: boolean
     isMelodic: boolean
     samples: { [key: string]: string }
     volume: Tone.Unit.Decibels
 }) => {
-    if (isMelodic)
-        // Applying lowPass filter makes the output sound distorted. Currently not used.
-        //     return new Tone.Sampler({ urls: samples, baseUrl: SOUNDS_FOLDER, volume }).chain(lowpassFilter, Tone.getDestination())
-        return new Tone.Sampler({ urls: samples, baseUrl: SOUNDS_FOLDER, volume }).toDestination()
-    else return new Tone.Sampler({ urls: samples, baseUrl: SOUNDS_FOLDER, volume }).toDestination()
+    const components = []
+    if (isBeatPosition) components.push(beatVolume)
+    // Applying lowPass filter makes the output sound distorted. Currently not used.
+    // if (isMelodic) components.push(lowpassFilter)
+    return new Tone.Sampler({ urls: samples, baseUrl: SOUNDS_FOLDER, volume }).chain(
+        ...components,
+        Tone.getDestination()
+    )
 }
 
-const createSamplers = (): Record<string, Tone.Sampler> => {
+const createSamplers = (beatPosition: Position): Record<string, Tone.Sampler> => {
     Tone.getDestination().volume.value = 8
     const entries = Object.entries(positionConfigs).map(([position, config]) => {
         return [
             position,
             createSampler({
+                position: position as Position,
+                isBeatPosition: position === beatPosition,
                 isMelodic: positionGroups.MELODIC.positions.includes(position as Position),
                 samples: lookup[position].idx2sample,
                 volume: config.volume
@@ -164,19 +177,28 @@ export const useInstruments = (outroTime: number = playerOutroTime) => {
     //     Object.keys(positionConfigs).map((position) => [position, null])
     // )
 
+    const beatPosition = useScoreStore((s) => s.beatPosition)
     const samplers: Record<string, Tone.Sampler | null> = useMemo(() => {
-        return createSamplers()
-    }, [])
-    const { selectedFocusOption, selectedPanggulOption } = useUserSelectionStore()
+        return createSamplers(beatPosition)
+    }, [beatPosition])
+
+    const { selectedFocusOption, selectedPanggulOption, kempliVolume } = useUserSelectionStore()
     const focusRef = useRef<Position[]>([])
     const panggulRef = useRef<Position[]>([])
 
     useEffect(() => {
         focusRef.current = selectedFocusOption.objValue
     }, [selectedFocusOption])
+
     useEffect(() => {
         panggulRef.current = selectedPanggulOption.objValue
     }, [selectedPanggulOption])
+
+    // Apply the user's kempli (beat-instrument) volume live to the beat position's sampler.
+    // `volume` is an AudioParam, so this takes effect immediately without rebuilding the sampler.
+    useEffect(() => {
+        beatVolume.volume.value = kempliLevelToDb(kempliVolume)
+    }, [kempliVolume, beatPosition, samplers])
 
     const instrumentSamplers: InstrumentSamplers = useMemo(() => {
         return Object.fromEntries(

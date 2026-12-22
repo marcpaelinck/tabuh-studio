@@ -93,7 +93,7 @@ export const positionConfigs: Record<Position, PositionConfig> = {
         name: 'Kempli',
         instrument: 'KEMPLI',
         type: 'percussion',
-        volume: -15,
+        volume: -10,
         svg_file: '',
         sampletemplate: 'GK_KEMPLI_{note}.mp3',
         symbolToNoteNames: { x: ['X_MUTED'] }

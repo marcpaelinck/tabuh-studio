@@ -1,7 +1,8 @@
 # TODO / design — user-adjustable kempli (beat-instrument) volume
 
-**Status:** Design only, not implemented. Goal: let the user change the kempli's playback volume, with a
-control in both the desktop (PC) layout and the mobile (small-screen) layout.
+**Status:** **IMPLEMENTED.** The design below is kept for context; the "Implementation — as built" section
+at the end is authoritative. Goal: let the user change the kempli's playback volume, with a control in both
+the desktop (PC) layout and the mobile (small-screen) layout.
 
 ## Background (how volume works today)
 
@@ -133,3 +134,42 @@ slider proves fiddly on touch.
    first entry of a future `volumeByPosition` map rather than a standalone field.
 4. **Cross-device persistence** — local IDB only (first version) vs. also storing in server
    `user.preferences`.
+
+## Implementation decisions / answers to open questions
+1. **Mapping** —	let D = default volume setting in `positionConfigs`, then the mapping should be:
+					0 -> D - 25dB
+					100 -> D + 25dB
+2. **Mobile control style** — continuous slider.
+3. **Scope** — beat instrument only.
+4. **Cross-device persistence** — local IDB only for now.
+
+---
+
+# Implementation — as built
+
+- **Mapping** (`frontend/src/config/config.ts`): `kempliLevelToDb(level, defaultDb) = defaultDb + ((clamp0_100(level) − 50) / 50) * 25`.
+  So 0 → D−25 dB, 50 → D (unchanged), 100 → D+25 dB — a single linear-in-dB ramp, **no mute**. Also exports
+  `defaultKempliVolume = 50` and `KEMPLI_VOLUME_RANGE_DB = 25`.
+- **State** (`frontend/src/stores/useUserSettingsStore.ts`): `kempliVolume: number` (default
+  `defaultKempliVolume = 50`) + `setKempliVolume`, added to `partialize` (persisted to IndexedDB). The
+  `MobileTab` union gains `'kempli'`.
+- **Wiring** (`frontend/src/componentlogic/playback/useInstruments.ts`): reads `kempliVolume` from the
+  settings store and `beatPosition` from `useScoreStore`, and in an effect keyed on
+  `[kempliVolume, beatPosition, samplers]` sets
+  `samplers[beatPosition].volume.value = kempliLevelToDb(kempliVolume, positionConfigs[beatPosition].volume)`.
+  Live (AudioParam), no sampler rebuild; targets the current orchestra's beat instrument (KEMPLI / TAWATAWA).
+- **PC control** (`frontend/src/components/PlaybackMenu.tsx`): a `kempli:` rsuite `Slider` (0–100, step 5)
+  bound to `kempliVolume` / `setKempliVolume`, in a bordered `HStack` matching the cursor control, wrapped
+  in a `Tip` with `data-tour="pb-kempli"`.
+- **Mobile control**: a new **Kempli** tab in `MobileBottomNav.tsx` (icon `BsVolumeUp`), and a
+  `mobileTab === 'kempli'` panel in `MainWindow.tsx` with a full-width `Slider` (0–100, step 5) bound to
+  the same store value (continuous slider, option B1).
+
+Scope is the beat instrument only; persistence is local IndexedDB only (both as decided). Mapping has no
+mute at 0 (it is D−25 dB), overriding the earlier "mute at 0" design note.
+
+## Verification
+
+`npx tsc -b` clean (filtering the pre-existing `basetypes.ts` path-mapping errors). Build/run locally to
+confirm bundling and to check the slider feel; a Rolldown native-binary limitation prevents the bundler
+from running in the sandbox.

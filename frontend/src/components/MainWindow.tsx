@@ -24,6 +24,7 @@ import {
     SegmentedControl,
     Sidebar,
     Sidenav,
+    Slider,
     StringType,
     useDialog,
     useMediaQuery,
@@ -35,7 +36,7 @@ import { playbackReducerFactory } from '../componentlogic/playback/playbackReduc
 import { usePlaybackManager } from '../componentlogic/playback/usePlaybackManager'
 import { useScoreManager } from '../componentlogic/useScoreManager'
 import { useScoreReader } from '../componentlogic/useScoreReader'
-import { noCursor, speedList } from '../config/config'
+import { MAX_KEMPLI_AMPLIFICATION_IN_DB, noCursor, speedList } from '../config/config'
 import { useAuth, type AuthUser } from '../context/AuthContext'
 import { TsLogoIcon } from '../reacticons/TsLogoIcon'
 import { apiForgotPassword } from '../services/apiService'
@@ -365,6 +366,8 @@ export function MainWindow({ dataSource }: MainWindowProps) {
         selectedFocusOption,
         setSelectedFocusOption,
         setSelectedPanggulOption,
+        kempliVolume,
+        setKempliVolume,
         mobileTab,
         setMobileTab,
         keyboard,
@@ -693,6 +696,25 @@ export function MainWindow({ dataSource }: MainWindowProps) {
                                             }}
                                             className="flex-1 min-h-0"
                                         />
+                                    </div>
+                                )}
+                                {mobileTab == 'beat' && (
+                                    <div className="flex h-full flex-col gap-4">
+                                        <div className="text-xs">beat volume:</div>
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex-1 min-w-0">
+                                                <Slider
+                                                    min={0}
+                                                    max={100}
+                                                    step={5}
+                                                    value={kempliVolume}
+                                                    onChange={setKempliVolume}
+                                                />
+                                            </div>
+                                            <div className="text-xs whitespace-nowrap">
+                                                {`amplification (+0dB...+${MAX_KEMPLI_AMPLIFICATION_IN_DB}dB)`}
+                                            </div>
+                                        </div>
                                     </div>
                                 )}
                             </div>

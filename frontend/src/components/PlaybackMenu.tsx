@@ -1,6 +1,7 @@
 import type { Position } from '@tabuhstudio/shared'
 import type { JSX } from 'react'
-import { HStack, Radio, RadioGroup, SelectPicker, Stack, Text } from 'rsuite'
+import { HStack, Radio, RadioGroup, SelectPicker, Slider, Stack, Text } from 'rsuite'
+import { MAX_KEMPLI_AMPLIFICATION_IN_DB } from '../config/config'
 import { useUserSelectionStore } from '../stores/useUserSettingsStore'
 import type { PlaybackCursorStyle } from '../typing/animation'
 import { type ExtendedOption } from '../typing/interface'
@@ -19,6 +20,7 @@ export default function PlaybackMenu({ focusMenuItems, speedMenuItems }: PlayerM
     const { selectedFocusOption, setSelectedFocusOption } = useUserSelectionStore()
     const { selectedSpeedOption, setSelectedSpeedOption } = useUserSelectionStore()
     const { selectedCursorStyle, setSelectedCursorStyle } = useUserSelectionStore()
+    const { kempliVolume, setKempliVolume } = useUserSelectionStore()
 
     return (
         <div className="selectors flex flex-wrap" data-tour="playback-menu">
@@ -52,6 +54,16 @@ export default function PlaybackMenu({ focusMenuItems, speedMenuItems }: PlayerM
                             }}
                         />
                     </span>
+                </Tip>
+                <Tip tip={`Kempli amplification (+0dB...+${MAX_KEMPLI_AMPLIFICATION_IN_DB}dB)`}>
+                    <HStack
+                        data-tour="pb-kempli"
+                        className="pl-2 pr-3 rs-picker-toggle rs-btn bg-white border border-solid border-(--rs-border-primary)">
+                        <Text className="text-(--rs-text-secondary)">kempli:</Text>
+                        <div style={{ width: 96 }}>
+                            <Slider min={0} max={100} step={5} value={kempliVolume} onChange={setKempliVolume} />
+                        </div>
+                    </HStack>
                 </Tip>
                 <Tip tip="How the playback cursor highlights the notation">
                     <HStack
