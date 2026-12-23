@@ -1,4 +1,4 @@
-# TODO / design — per-system remarks / annotations
+# Design — per-system remarks / annotations
 
 **Status:** **IMPLEMENTED.** The design below is kept for context; the authoritative "as-built" summary
 is the final section ("Implementation — as built"). Goal: let the user attach one or more **remarks** to

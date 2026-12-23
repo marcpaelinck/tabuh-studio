@@ -1,4 +1,4 @@
-# TODO / design — user-adjustable kempli (beat-instrument) volume
+# Design — user-adjustable kempli (beat-instrument) volume
 
 **Status:** **IMPLEMENTED.** The design below is kept for context; the "Implementation — as built" section
 at the end is authoritative. Goal: let the user change the kempli's playback volume, with a control in both
