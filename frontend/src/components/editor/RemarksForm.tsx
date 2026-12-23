@@ -11,7 +11,7 @@
 import MinusIcon from '@rsuite/icons/Minus'
 import PlusIcon from '@rsuite/icons/Plus'
 import { useEffect, useState, type Dispatch, type ReactNode } from 'react'
-import { Button, Divider, Drawer, IconButton, Input, List, Radio, RadioGroup, SelectPicker, Toggle } from 'rsuite'
+import { Button, Divider, Drawer, IconButton, Input, List, Radio, RadioGroup, Toggle } from 'rsuite'
 import { v4 as uuidv4 } from 'uuid'
 import type { Remark, RemarkLabel, System } from '../../typing/score'
 import { formatRemark, isValidTimestamp, REMARK_LABELS, visibleRemarks, WARNING_PERSONAL } from '../../utils/remarks'
@@ -26,20 +26,25 @@ interface RemarksFormProps {
     onSave: () => void
 }
 
-const LABEL_OPTIONS = [{ label: '(no label)', value: '' }, ...REMARK_LABELS]
-
 export function RemarksForm({ systemData, title, open, canSeePersonal, setOpen, onSave }: RemarksFormProps) {
     // The personal remarks hidden from this user — preserved verbatim and merged back on save.
     const hidden = canSeePersonal ? [] : (systemData.remarks ?? []).filter((r) => r.personal)
     const [items, setItems] = useState<Remark[]>(visibleRemarks(systemData.remarks, canSeePersonal))
     const [selected, setSelected] = useState<number | undefined>(undefined)
 
-    // Reset the working copy whenever the drawer (re)opens.
+    // Reset the working copy whenever the drawer (re)opens. If the system has no (visible) remarks
+    // yet, start with a fresh empty one already selected — it is discarded on Cancel, and on Confirm
+    // while still empty (handleSave drops empty-text remarks), just like any newly added remark.
     useEffect(() => {
         if (!open) return
         const visible = visibleRemarks(systemData.remarks, canSeePersonal)
-        setItems(visible)
-        setSelected(visible.length > 0 ? 0 : undefined)
+        if (visible.length === 0) {
+            setItems([{ id: uuidv4(), text: '' } as Remark])
+            setSelected(0)
+        } else {
+            setItems(visible)
+            setSelected(0)
+        }
     }, [open])
 
     const patch = (idx: number, partial: Partial<Remark>) =>
@@ -100,15 +105,18 @@ export function RemarksForm({ systemData, title, open, canSeePersonal, setOpen, 
             {current && selected != undefined && (
                 <div className="flex flex-col gap-3">
                     <div>
-                        <div className="text-xs mb-1">Label</div>
-                        <SelectPicker
-                            block
-                            cleanable={false}
-                            searchable={false}
-                            data={LABEL_OPTIONS}
+                        <div className="text-xs mb-1">Type</div>
+                        <RadioGroup
+                            inline
                             value={current.label ?? ''}
-                            onChange={(v) => patch(selected, { label: (v || undefined) as RemarkLabel | undefined })}
-                        />
+                            onChange={(v) => patch(selected, { label: (v || undefined) as RemarkLabel | undefined })}>
+                            <Radio value="">general</Radio>
+                            {REMARK_LABELS.map((l) => (
+                                <Radio key={l.value} value={l.value}>
+                                    {l.label}
+                                </Radio>
+                            ))}
+                        </RadioGroup>
                     </div>
 
                     <div>
