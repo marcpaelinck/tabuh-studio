@@ -184,6 +184,6 @@ Initial release
 
 ## 1.1.25 2026-12-22
 
-- `Changed` User can now specify the position of system remarks in the PDF export.
 - `Added` Slider to enhance the beat volume.
+- `Changed` User can now specify the position of system remarks in the PDF export.
 - `Fixed` Execution item form: fixed incorrect field validation warnings.
