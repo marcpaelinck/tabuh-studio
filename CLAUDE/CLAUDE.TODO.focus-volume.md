@@ -66,7 +66,7 @@ A pure helper (e.g. in `config.ts`) turns the focus state into a per-position dB
 predicate above so behaviour matches:
 
 ```ts
-// non-focused → FOCUS_DIM_DB (negative), focused/always-focus/no-focus → FOCUS_BOOST_DB (0 or positive)
+// non-focused → FOCUS_DIM_DB (negative), focused  → FOCUS_BOOST_DB (0 or positive) always-focus/no-focus → FOCUS_NOCHANGE_DB (0)
 focusGainDb(isFocused: boolean): number
 export const FOCUS_DIM_DB = -14     // ≈ today's 0.2 velocity (20*log10(0.2) ≈ -14 dB)
 export const FOCUS_BOOST_DB = 0     // raise to e.g. +6 to enhance the focused instrument past default
