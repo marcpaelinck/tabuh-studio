@@ -186,4 +186,4 @@ Initial release
 
 - `Changed` User can now specify the position of system remarks in the PDF export.
 - `Added` Slider to enhance the beat volume.
-- `Fixed` Invalid field validation warnings on fields that were not being edited.
+- `Fixed` Execution item form: fixed incorrect field validation warnings.
