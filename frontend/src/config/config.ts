@@ -41,7 +41,7 @@ export const dynamicsToNumber: Record<DynamicsValue, number> = {
     f: 0.83,
     ff: 1.0
 }
-export const defaultDynamics: number = 0.67 // mf
+export const defaultDynamics: number = dynamicsToNumber.mf // follows the dynamicsToNumber table (mf)
 export const defaultBeatFrequency = 4 // Default beat (kempli) frequency used for systems where kempli.state === 'off'
 
 // Kempli (beat-instrument) volume: maps the 0–100 UI level to a dB value, linear in dB around the

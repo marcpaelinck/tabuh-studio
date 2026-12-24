@@ -74,12 +74,16 @@ export interface ExpressionItemBase extends ExecutionItemBase {
     isGradual: boolean // True: the expression value should increase / decrease over one or more kempli beats.
     fromBeat: number // isGradual=false: the beat where the change takes effect (1-based). isGradual=true: first beat of the gradual ramp.
     toBeat?: number // isGradual=true only: last beat of the gradual ramp (1-based). Undefined for immediate changes.
+    // For tempo these are the source of truth (BPM). For dynamics they are DERIVED from the
+    // `dynamics`/`fromDynamics` strings at playback (see executionManager) and are no longer stored —
+    // hence optional here. Older saved scores may still carry them; those values are ignored.
     fromValue?: number // isGradual=true: starting value of the gradual change. If undefined, the current value is used.
-    value: number // isGradual=true: end value of the gradual change. isGradual=false: new immediate value.
+    value?: number // isGradual=true: end value of the gradual change. isGradual=false: new immediate value.
 }
 
 export interface TempoItem extends ExpressionItemBase {
     type: 'tempo'
+    value: number // tempo's numeric value (BPM) is the source of truth and is always present.
 }
 
 export interface DynamicsItem extends ExpressionItemBase {
@@ -87,6 +91,8 @@ export interface DynamicsItem extends ExpressionItemBase {
     fromDynamics?: DynamicsValue // If isGradual==true: starting value for gradual change. Otherwise undefined.
     dynamics: DynamicsValue // If isGradual==true: end value of the gradual change. Otherwise: new immediate value.
     positions: Position[] // Positions for which the dynamics apply
+    // `value` / `fromValue` (inherited, optional) are the source-of-truth strings' derived numerics;
+    // they are computed at playback from dynamicsToNumber and are no longer persisted.
 }
 
 export interface BeatSliceInfo {

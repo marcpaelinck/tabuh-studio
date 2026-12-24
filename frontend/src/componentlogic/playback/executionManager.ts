@@ -6,7 +6,7 @@ import { defaultBeatPosition, orchestraConfigs, positionConfigs } from '@tabuhst
 import type { Orchestra } from '@tabuhstudio/shared/types/position'
 import type { UUID } from 'crypto'
 import _ from 'lodash'
-import { defaultDynamics, defaultTempo } from '../../config/config'
+import { defaultDynamics, defaultTempo, dynamicsToNumber } from '../../config/config'
 import type {
     BeatSliceInfo,
     DynamicsItem,
@@ -205,10 +205,15 @@ export function executionManager(
         return new Set(suppressItems.map((item) => item.positions || []).flat())
     }
 
+    // A numerically-resolved expression item: `value` (and optional `fromValue`) are plain numbers,
+    // regardless of whether they came from a tempo item (where the number is the source of truth) or a
+    // dynamics item (where the number is derived from the dynamics string via `dynamicsToNumber`).
+    type ResolvedExpression = { isGradual: boolean; fromBeat: number; toBeat?: number; value: number; fromValue?: number }
+
     // Returns the start and end values of an expression value (tempo or dynamics) for the given beat.
     // Interpolation is applied if expression item is gradual.
     function getExpressionValues(
-        exprItem: ExpressionItem,
+        exprItem: ResolvedExpression,
         beatNbr: number,
         prevEndValue: number
     ): number[] | undefined {
@@ -274,7 +279,17 @@ export function executionManager(
             // If positions is not given, assume dynamics apply to all positions
             const positions = dynamicsItem.positions.length > 0 ? dynamicsItem.positions : _.keys(positionConfigs)
             const fromValue = newDynamics[positions[0] as Position][1]
-            const newValues = getExpressionValues(dynamicsItem, beatNbr, fromValue)
+            // Resolve the numeric value(s) from the item's dynamics STRINGS via the CURRENT
+            // dynamicsToNumber table — any numeric `value`/`fromValue` stored on the item is ignored,
+            // so retuning the table takes effect for already-saved scores too.
+            const resolved: ResolvedExpression = {
+                isGradual: dynamicsItem.isGradual,
+                fromBeat: dynamicsItem.fromBeat,
+                toBeat: dynamicsItem.toBeat,
+                value: dynamicsToNumber[dynamicsItem.dynamics],
+                fromValue: dynamicsItem.fromDynamics ? dynamicsToNumber[dynamicsItem.fromDynamics] : undefined
+            }
+            const newValues = getExpressionValues(resolved, beatNbr, fromValue)
             if (newValues) {
                 const dynamics = _.fromPairs(positions?.map((pos) => [pos, newValues]))
                 newDynamics = { ...newDynamics, ...dynamics }

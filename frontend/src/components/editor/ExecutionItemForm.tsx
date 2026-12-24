@@ -14,7 +14,7 @@ import {
     Toggle
 } from 'rsuite'
 import type { InputOption } from 'rsuite/esm/InputPicker/hooks/useData'
-import { dynamicValues, dynamicsToNumber } from '../../config/config'
+import { dynamicValues } from '../../config/config'
 import type {
     DynamicsItem,
     DynamicsValue,
@@ -561,9 +561,12 @@ export const executionItemRegistry: Record<ExecutionItemType, ItemDescriptor> = 
                 fromBeat: form.fromBeat || 1,
                 toBeat: form.toBeat,
                 fromDynamics: form.fromDynamics,
-                fromValue: form.fromDynamics ? dynamicsToNumber[form.fromDynamics] : undefined,
                 dynamics,
-                value: dynamicsToNumber[dynamics],
+                // `value` / `fromValue` are no longer stored — they are derived at playback from the
+                // dynamics strings (executionManager). Clear any legacy numbers carried over from
+                // `prev` so they are not re-persisted.
+                value: undefined,
+                fromValue: undefined,
                 positions: form.dynamicsPositions ?? prev.positions ?? [],
                 iterations: iterationsFromForm(form)
             }
