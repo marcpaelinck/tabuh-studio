@@ -1,6 +1,6 @@
 import MinusIcon from '@rsuite/icons/Minus'
 import PlusIcon from '@rsuite/icons/Plus'
-import { useEffect, useRef, useState, type Dispatch } from 'react'
+import { useEffect, useState, type Dispatch } from 'react'
 import type { FormProps } from 'rsuite'
 import { Button, Divider, Drawer, IconButton, List, SelectPicker } from 'rsuite'
 import type { InputOption } from 'rsuite/esm/InputPicker/hooks/useData'
@@ -12,9 +12,8 @@ import { executionItemTooltip } from '../../utils/executionItems'
 import ExecutionItemForm, {
     executionItemRegistry,
     executionTypeOptions,
-    formModel,
-    isFormValid,
     positionOptionsForSystem,
+    validateItem,
     type ExecutionItemDraft,
     type FlowConditionType,
     type FormValueType
@@ -135,6 +134,11 @@ export function ExecutionForm({ systemData, title, open, sysOptions, setOpen, on
     const [itemList, setItemList] = useState<ExecutionItemDraft[]>(systemData.execution || [])
     const [selectedListElement, setSelectedListElement] = useState<number | undefined>(undefined)
     const [formValue, setFormValue] = useState<FormValueType>({ type: '', conditions: [] })
+    // Per-field error messages shown in the item form. Live, per-field: a field's error is shown once
+    // the user has edited it (it is in `touchedFields`); Confirm / list navigation marks every invalid
+    // field touched so all errors surface. Both reset when a different item is selected.
+    const [formErrors, setFormErrors] = useState<Record<string, string>>({})
+    const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set())
     const [dirtyForm, setDirtyForm] = useState<boolean>(false)
     const [loop, setLoop] = useState<number | undefined>(undefined) // loop count if a loop item exists
     const { beatPosition, orchestra, orchestraPositions } = useScoreStore()
@@ -153,6 +157,10 @@ export function ExecutionForm({ systemData, title, open, sysOptions, setOpen, on
     // Populate the form fields from the selected item (delegated to its descriptor).
     function updateFieldsFromSelected() {
         if (selectedListElement == undefined) return
+        // The fields are about to be repopulated from the (re)selected item, so any errors shown for the
+        // previous item are stale — clear them and reset which fields count as "touched".
+        setFormErrors({})
+        setTouchedFields(new Set())
         const selected = itemList[selectedListElement]
         if (!selected.type) {
             setFormValue({ type: '', conditions: [] })
@@ -215,19 +223,33 @@ export function ExecutionForm({ systemData, title, open, sysOptions, setOpen, on
         }
     }, [dirtyForm])
 
-    const itemFormRef = useRef<any>(null)
-
-    // True when the active item's form is invalid. Also paints the per-field error
-    // labels (via the Form's imperative check()) and shows the explanatory dialog,
-    // so the user sees WHY they cannot leave the item. Shared by the list navigation,
-    // the add button and the Confirm button.
+    // True when the active item's form is invalid. Also surfaces the per-field error messages (via the
+    // `formErrors` state → each Form.Control's `errorMessage`), so the user sees WHY they cannot leave
+    // the item. Shared by the list navigation, the add button and the Confirm button.
     function activeFormBlocks(): boolean {
         const active = selectedListElement != undefined ? itemList[selectedListElement] : undefined
-        if (active?.type && !isFormValid(formValue)) {
-            itemFormRef.current?.check()
-            return true
+        if (!active?.type) return false
+        const errors = validateItem(formValue)
+        // Surface every error (Confirm / navigation validates the whole item) and keep those fields
+        // "touched" so they keep updating live as the user fixes them.
+        setTouchedFields((prev) => new Set([...prev, ...Object.keys(errors)]))
+        setFormErrors(errors)
+        return Object.keys(errors).length > 0
+    }
+
+    // Live, per-field validation on edit: mark the field(s) the user just changed as touched, then show
+    // errors only for touched fields — so editing one field never flags untouched ones.
+    const handleSetFormValue: Dispatch<FormValueType> = (newValue) => {
+        const nextTouched = new Set(touchedFields)
+        for (const key of new Set([...Object.keys(newValue), ...Object.keys(formValue)])) {
+            if (JSON.stringify((newValue as any)[key]) !== JSON.stringify((formValue as any)[key])) nextTouched.add(key)
         }
-        return false
+        const allErrors = validateItem(newValue)
+        const shown: Record<string, string> = {}
+        for (const key of nextTouched) if (allErrors[key]) shown[key] = allErrors[key]
+        setFormValue(newValue)
+        setTouchedFields(nextTouched)
+        setFormErrors(shown)
     }
 
     function handleSave() {
@@ -261,15 +283,14 @@ export function ExecutionForm({ systemData, title, open, sysOptions, setOpen, on
                 />
                 <Divider color="#000" size="xs" spacing="lg" />
                 <ExecutionItemForm
-                    formRef={itemFormRef}
-                    model={formModel}
+                    errors={formErrors}
                     formValue={formValue}
                     type={selectedListElement != undefined ? itemList[selectedListElement].type : undefined}
                     selectedElement={selectedListElement}
                     sysOptions={sysOptions}
                     positionOptions={positionOptions}
                     setDirty={setDirtyForm}
-                    setFormValue={setFormValue}
+                    setFormValue={handleSetFormValue}
                     loop={loop}
                 />
             </Drawer.Body>

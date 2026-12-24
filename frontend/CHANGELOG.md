@@ -182,6 +182,8 @@ Initial release
 
 - `Added` Remarks can now be added to each system.
 
-## 1.1.24a 2026-12-22
+## 1.1.25 2026-12-22
 
+- `Changed` User can now specify the position of system remarks in the PDF export.
 - `Added` Slider to enhance the beat volume.
+- `Fixed` Invalid field validation warnings on fields that were not being edited.

@@ -1,18 +1,7 @@
 import type { Position } from '@tabuhstudio/shared'
 import { positionConfigs } from '@tabuhstudio/shared/config/position'
-import _ from 'lodash'
-import { createContext, useContext, useMemo, type Dispatch, type ReactNode, type Ref, type SyntheticEvent } from 'react'
-import {
-    ArrayType,
-    BooleanType,
-    CheckPicker,
-    Form,
-    InputPicker,
-    NumberType,
-    SchemaModel,
-    StringType,
-    Toggle
-} from 'rsuite'
+import { createContext, useContext, useMemo, type Dispatch, type ReactNode, type SyntheticEvent } from 'react'
+import { CheckPicker, Form, InputPicker, Toggle } from 'rsuite'
 import type { InputOption } from 'rsuite/esm/InputPicker/hooks/useData'
 import { dynamicValues } from '../../config/config'
 import type {
@@ -105,33 +94,86 @@ interface FromFormContext {
 // Validation schema
 // ---------------------------------------------------------------------------
 
-// Builds a `when` validator whose requirement only applies if other fields hold
-// the given value(s). E.g. `seconds` is required only when `type === 'wait'`.
-const If = (
-    ifAll: { [field: string]: any | any[] },
-    requirement: 'isRequired' | 'notEmpty',
-    RequiredType: CallableFunction,
-    message?: string
-) => {
-    function compare(a: any, b: any) {
-        if (Array.isArray(b)) return b.some((bval) => (Array.isArray(a) ? a.includes(bval) : a == bval))
-        return Array.isArray(a) ? a.includes(b) : a == b
+// Plain, pure validation (replaces the rsuite SchemaModel, which was unusable here: its
+// `.isRequired()` fields re-report an error on *any* form change — passing `true` for an empty
+// value and running the rule twice, the second time with undefined args — so filled fields showed
+// "required" and errors flared across the whole form). `validateItem` returns a map of
+// fieldName → error message for the invalid fields of the item's current type; an empty map means
+// the item is valid. Error tooltips are shown via each Form.Control's own `errorMessage` prop (no
+// model needed), driven by this map through `ErrorsContext`.
+
+const isBlank = (v: any) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)
+
+type NumberRule = { required?: boolean; integer?: boolean; min?: number }
+function checkNumber(
+    errors: Record<string, string>,
+    value: FormValueType,
+    name: string,
+    label: string,
+    rule: NumberRule
+) {
+    const raw = (value as any)[name]
+    if (isBlank(raw)) {
+        if (rule.required) errors[name] = `${label} is required`
+        return
     }
-    function doCheck(schema: any, ifAll: Record<string, any>, RequiredType: CallableFunction) {
-        const cond = Object.entries(ifAll).reduce((aggr, [field, val]) => {
-            const { value } = schema[field]
-            return aggr && compare(value, val)
-        }, true)
-        switch (requirement) {
-            case 'isRequired':
-                return cond ? RequiredType().isRequired(message || '${name} is required') : RequiredType()
-            case 'notEmpty':
-                return cond ? RequiredType().minLength(1, message || 'Select at least one value') : RequiredType()
-            default:
-                return false
-        }
+    const n = Number(raw)
+    if (Number.isNaN(n)) {
+        errors[name] = `${label} must be a number`
+        return
     }
-    return (schema: any) => doCheck(schema, ifAll, RequiredType)
+    if (rule.integer && !Number.isInteger(n)) {
+        errors[name] = `${label} must be an integer`
+        return
+    }
+    if (rule.min != undefined && n < rule.min) errors[name] = `${label} must be greater than or equal to ${rule.min}`
+}
+function checkRequired(errors: Record<string, string>, value: FormValueType, name: string, label: string) {
+    if (isBlank((value as any)[name])) errors[name] = `${label} is required`
+}
+
+export function validateItem(value: FormValueType): Record<string, string> {
+    const e: Record<string, string> = {}
+    switch (value.type) {
+        case 'goto':
+            checkRequired(e, value, 'targetuuid', 'Target system')
+            break
+        case 'loop':
+            checkNumber(e, value, 'count', 'count', { required: true, integer: true })
+            break
+        case 'wait':
+            checkNumber(e, value, 'seconds', 'seconds', { required: true })
+            break
+        case 'tempo':
+            checkNumber(e, value, 'fromBPM', 'fromBPM', { integer: true, min: 1 })
+            checkNumber(e, value, 'toBPM', 'toBPM', { required: true, integer: true, min: 1 })
+            checkNumber(e, value, 'fromBeat', 'fromBeat', { required: true, integer: true, min: 1 })
+            if (value.isGradual) {
+                checkNumber(e, value, 'toBeat', 'toBeat', { required: true, integer: true, min: 1 })
+                if (!e.toBeat && value.fromBeat && value.toBeat && value.toBeat < value.fromBeat)
+                    e.toBeat = 'should be larger than from-beat'
+            }
+            break
+        case 'dynamics':
+            checkRequired(e, value, 'toDynamics', 'Dynamics')
+            checkNumber(e, value, 'fromBeat', 'fromBeat', { required: true, integer: true, min: 1 })
+            if (value.isGradual) checkNumber(e, value, 'toBeat', 'toBeat', { required: true, integer: true, min: 1 })
+            break
+        case 'sequence':
+            if (isBlank(value.sequenceUuids)) e.sequenceUuids = 'Select at least one system'
+            break
+        case 'kempli':
+            if (isBlank(value.kempliValue)) e.kempliValue = 'kempliValue is required'
+            else if (!['double', 'off'].includes(value.kempliValue as any)) e.kempliValue = 'Invalid value'
+            break
+        case 'suppress':
+            break
+    }
+    // Shared condition fields.
+    if (value.conditions?.some((c) => c === 'pass' || c === 'nthpass') && isBlank(value.passes))
+        e.passes = 'Select at least one value'
+    if (value.conditions?.includes('iteration') && isBlank(value.iterations)) e.iterations = 'Select at least one value'
+    return e
 }
 
 export const EXECUTION_TYPES: ExecutionItemType[] = [
@@ -145,60 +187,10 @@ export const EXECUTION_TYPES: ExecutionItemType[] = [
     'kempli'
 ]
 
-export const formModel = SchemaModel({
-    type: StringType().isOneOf(EXECUTION_TYPES).isRequired(),
-    // goto
-    targetuuid: StringType().when(If({ type: 'goto' }, 'isRequired', StringType)),
-    // loop
-    count: NumberType()
-        .when(If({ type: 'loop' }, 'isRequired', NumberType))
-        .isInteger(),
-    // wait
-    seconds: NumberType().when(If({ type: 'wait' }, 'isRequired', NumberType)),
-    // tempo
-    fromBPM: NumberType().isInteger(),
-    toBPM: NumberType()
-        .isInteger()
-        .when(If({ type: 'tempo' }, 'isRequired', NumberType)),
-    // dynamics
-    fromDynamics: StringType(),
-    toDynamics: StringType().when(If({ type: 'dynamics' }, 'isRequired', StringType)),
-    dynamicsPositions: ArrayType().of(StringType()),
-    // tempo + dynamics
-    fromBeat: NumberType()
-        .isInteger()
-        .when(If({ type: ['tempo', 'dynamics'] }, 'isRequired', NumberType)),
-    toBeat: NumberType()
-        .isInteger()
-        .when(If({ isGradual: true }, 'isRequired', NumberType)),
-    isGradual: BooleanType().when(If({ type: ['tempo', 'dynamics'] }, 'isRequired', BooleanType)),
-    // sequence
-    sequenceUuids: ArrayType()
-        .of(StringType())
-        .when(If({ type: 'sequence' }, 'notEmpty', ArrayType, 'Select at least one system')),
-    // suppress (positions/beats optional: empty means "all")
-    suppressPositions: ArrayType().of(StringType()),
-    suppressBeats: ArrayType().of(NumberType()),
-    // kempli
-    kempliValue: StringType()
-        .isOneOf(['double', 'off'])
-        .when(If({ type: 'kempli' }, 'isRequired', StringType)),
-    kempliBeats: ArrayType().of(NumberType()),
-    // conditions (shared)
-    passes: ArrayType()
-        .of(NumberType())
-        .when(If({ conditions: ['pass', 'nthpass'] }, 'notEmpty', ArrayType)),
-    iterations: ArrayType()
-        .of(NumberType())
-        .when(If({ conditions: ['iteration'] }, 'notEmpty', ArrayType)),
-    conditions: ArrayType().of(StringType().isOneOf(['pass', 'nthpass', 'iteration']))
-})
-
-// True when `value` passes the schema (no field reports an error). `check` expects
-// every schema key present, so merge onto a complete blank form first.
+// True when the item has a type and no field reports an error.
 export function isFormValid(value: FormValueType): boolean {
-    const checkResult = formModel.check(Object.assign({ ...emptyForm }, value) as any)
-    return !_.values(checkResult).some((val: any) => val.hasError)
+    if (isBlank(value.type)) return false
+    return Object.keys(validateItem(value)).length === 0
 }
 
 // Empty form used to fill in missing keys before a validity check.
@@ -228,10 +220,9 @@ const emptyForm = {
 // ---------------------------------------------------------------------------
 // Required-field marking
 //
-// Requirements are conditional (`.when()`), so there is no static "required" flag:
-// a field is required *right now* iff blanking it makes the schema report an error.
-// `checkForField` evaluates one field against the full form value, so the `.when()`
-// conditions resolve correctly. The set is provided through context so each field
+// Requirements are conditional, so there is no static "required" flag: a field is required *right
+// now* iff blanking it makes `validateItem` report an error for it (an optional field like `fromBPM`
+// only errors on a bad value, never when blank). The set is provided through context so each field
 // label can render a red asterisk without prop-drilling.
 // ---------------------------------------------------------------------------
 
@@ -241,12 +232,16 @@ function requiredFieldNames(value: FormValueType): Set<string> {
     const base = { ...emptyForm, ...value }
     const required = new Set<string>()
     for (const name of EDITABLE_FIELD_NAMES) {
-        const probe = { ...base, [name]: undefined }
+        const probe = { ...base, [name]: undefined } as FormValueType
         // Don't add isGradual: this value is set with a toggle which will always yield a value.
-        if (name != 'isGradual' && formModel.checkForField(name as any, probe as any).hasError) required.add(name)
+        if (name != 'isGradual' && validateItem(probe)[name]) required.add(name)
     }
     return required
 }
+
+// Error messages (fieldName → message) for the currently-selected item, surfaced on Confirm /
+// list navigation. Provided through context so each Form.Control can pass its own `errorMessage`.
+const ErrorsContext = createContext<Record<string, string>>({})
 
 const RequiredFieldsContext = createContext<Set<string>>(new Set())
 
@@ -296,23 +291,27 @@ const PickerField = ({
     countable,
     cleanable,
     searchable
-}: PickerFieldProps) => (
-    <Form.Group className="items-start h-8" controlId={name}>
-        <FieldLabel name={name} label={label} className="w-40 h-2 pt-[0.5rem]" />
-        <Form.Control
-            name={name}
-            accepter={accepter || InputPicker}
-            data={data}
-            placeholder={placeholder}
-            disabled={disabled}
-            block
-            cleanable={cleanable ?? false}
-            searchable={searchable ?? false}
-            countable={countable}
-            className="w-60"
-        />
-    </Form.Group>
-)
+}: PickerFieldProps) => {
+    const errorMessage = useContext(ErrorsContext)[name]
+    return (
+        <Form.Group className="items-start h-8" controlId={name}>
+            <FieldLabel name={name} label={label} className="w-40 h-2 pt-[0.5rem]" />
+            <Form.Control
+                name={name}
+                accepter={accepter || InputPicker}
+                data={data}
+                placeholder={placeholder}
+                disabled={disabled}
+                block
+                cleanable={cleanable ?? false}
+                searchable={searchable ?? false}
+                countable={countable}
+                className="w-60"
+                errorMessage={errorMessage}
+            />
+        </Form.Group>
+    )
+}
 
 interface InputFieldProps {
     label?: string
@@ -320,12 +319,21 @@ interface InputFieldProps {
     placeholder?: string
     disabled: boolean
 }
-const InputField = ({ label, name, placeholder, disabled }: InputFieldProps) => (
-    <Form.Group className="items-start h-8" controlId={name}>
-        <FieldLabel name={name} label={label} className="w-40 h-2 pt-[0.5rem]" />
-        <Form.Control name={name} placeholder={placeholder} disabled={disabled} className="w-60" />
-    </Form.Group>
-)
+const InputField = ({ label, name, placeholder, disabled }: InputFieldProps) => {
+    const errorMessage = useContext(ErrorsContext)[name]
+    return (
+        <Form.Group className="items-start h-8" controlId={name}>
+            <FieldLabel name={name} label={label} className="w-40 h-2 pt-[0.5rem]" />
+            <Form.Control
+                name={name}
+                placeholder={placeholder}
+                disabled={disabled}
+                className="w-60"
+                errorMessage={errorMessage}
+            />
+        </Form.Group>
+    )
+}
 
 const ToggleField = ({ label, name, disabled }: { label?: string; name: string; disabled: boolean }) => (
     <Form.Group className="items-start h-8" controlId={name}>
@@ -355,38 +363,43 @@ const RangeField = ({
     block,
     cleanable,
     searchable
-}: RangeFieldProps) => (
-    <Form.Stack layout="inline">
-        <Form.Group className="items-start h-8" controlId={names[0]}>
-            <FieldLabel name={names[0]} label={labels[0]} className="w-40 h-2 pt-[0.5rem]" />
-            <Form.Control
-                name={names[0]}
-                disabled={disabled}
-                className="w-24"
-                placeholder={placeholders[0]}
-                data={data}
-                accepter={accepter}
-                block={block}
-                cleanable={cleanable}
-                searchable={searchable}
-            />
-        </Form.Group>
-        <Form.Group className="items-start h-8" controlId={names[1]}>
-            <FieldLabel name={names[1]} label={labels[1]} className="w-5 h-2 pt-[0.5rem]" />
-            <Form.Control
-                name={names[1]}
-                disabled={disabled}
-                className="w-24"
-                placeholder={placeholders[1]}
-                data={data}
-                accepter={accepter}
-                block={block}
-                cleanable={cleanable}
-                searchable={searchable}
-            />
-        </Form.Group>
-    </Form.Stack>
-)
+}: RangeFieldProps) => {
+    const errors = useContext(ErrorsContext)
+    return (
+        <Form.Stack layout="inline">
+            <Form.Group className="items-start h-8" controlId={names[0]}>
+                <FieldLabel name={names[0]} label={labels[0]} className="w-40 h-2 pt-[0.5rem]" />
+                <Form.Control
+                    name={names[0]}
+                    disabled={disabled}
+                    className="w-24"
+                    placeholder={placeholders[0]}
+                    data={data}
+                    accepter={accepter}
+                    block={block}
+                    cleanable={cleanable}
+                    searchable={searchable}
+                    errorMessage={errors[names[0]]}
+                />
+            </Form.Group>
+            <Form.Group className="items-start h-8" controlId={names[1]}>
+                <FieldLabel name={names[1]} label={labels[1]} className="w-5 h-2 pt-[0.5rem]" />
+                <Form.Control
+                    name={names[1]}
+                    disabled={disabled}
+                    className="w-24"
+                    placeholder={placeholders[1]}
+                    data={data}
+                    accepter={accepter}
+                    block={block}
+                    cleanable={cleanable}
+                    searchable={searchable}
+                    errorMessage={errors[names[1]]}
+                />
+            </Form.Group>
+        </Form.Stack>
+    )
+}
 
 // A 1..n multi-select used for beat / pass / iteration numbers.
 const numberOptions = (max: number) =>
@@ -489,16 +502,26 @@ export const executionItemRegistry: Record<ExecutionItemType, ItemDescriptor> = 
                 toBeat: t.toBeat
             }
         },
-        fromForm: (form, base): TempoItem => ({
-            ...(base as TempoItem),
-            type: 'tempo',
-            isGradual: form.isGradual || false,
-            fromBeat: form.fromBeat || 1,
-            toBeat: form.toBeat,
-            fromValue: form.fromBPM != undefined ? Number(form.fromBPM) : undefined,
-            value: Number(form.toBPM),
-            iterations: iterationsFromForm(form)
-        }),
+        fromForm: (form, base): TempoItem => {
+            // A cleared BPM field arrives as '' (or null) → treat as undefined, not Number('') === 0.
+            // Both values must be ≥ 1 BPM: a 0 BPM makes note durations infinite and freezes playback.
+            const toBpm = (v: unknown): number | undefined => {
+                if (v === undefined || v === null || v === '') return undefined
+                const n = Number(v)
+                return Number.isFinite(n) ? Math.max(1, n) : undefined
+            }
+            return {
+                ...(base as TempoItem),
+                type: 'tempo',
+                isGradual: form.isGradual || false,
+                fromBeat: form.fromBeat || 1,
+                toBeat: form.toBeat,
+                // fromValue only applies to a gradual item; undefined means "start from the current tempo".
+                fromValue: form.isGradual ? toBpm(form.fromBPM) : undefined,
+                value: toBpm(form.toBPM) ?? 1,
+                iterations: iterationsFromForm(form)
+            }
+        },
         Fields: ({ formValue, selectedElement }) => {
             const disabled = selectedElement == undefined
             return (
@@ -819,10 +842,8 @@ interface ExecutionItemFormProps extends Omit<FieldsProps, 'onPatch'> {
     type: ExecutionItemType | undefined
     setDirty: Dispatch<boolean>
     setFormValue: Dispatch<FormValueType>
-    model: typeof formModel
-    // Ref to the underlying rsuite <Form>; lets the parent call `check()` to paint
-    // the per-field error labels when the user tries to leave an invalid form.
-    formRef?: Ref<any>
+    // Field errors to display (fieldName → message); computed by the parent on Confirm / navigation.
+    errors: Record<string, string>
 }
 
 export default function ExecutionItemForm({
@@ -834,8 +855,7 @@ export default function ExecutionItemForm({
     setDirty,
     setFormValue,
     loop,
-    model,
-    formRef
+    errors
 }: ExecutionItemFormProps) {
     function setValueChanged(value: Record<string, any>, _event: SyntheticEvent<Element, Event> | undefined) {
         const newValue = value as FormValueType
@@ -856,16 +876,22 @@ export default function ExecutionItemForm({
 
     return (
         <RequiredFieldsContext.Provider value={requiredFields}>
-            <Form ref={formRef} model={model} onChange={setValueChanged} formValue={formValue}>
-                <Form.Stack layout="horizontal">
-                    <Form.Group controlId="item-type">
-                        <Form.Label className="w-40">Type</Form.Label>
-                        <Form.Text className="w-120 font-bold text-base">{descriptor.label}</Form.Text>
-                    </Form.Group>
-                    {descriptor.Fields(fieldsProps)}
-                    <ConditionForm type={type} hasIterations={descriptor.hasIterations} {...fieldsProps} />
-                </Form.Stack>
-            </Form>
+            <ErrorsContext.Provider value={errors}>
+                {/* No `model`: validation is done by the pure `validateItem` (see top of file) and the
+                    errors are shown via each Form.Control's own `errorMessage` prop. The rsuite
+                    SchemaModel was unusable here (see note above). The Form is kept only for field
+                    value binding (name → formValue) and layout. */}
+                <Form onChange={setValueChanged} formValue={formValue}>
+                    <Form.Stack layout="horizontal">
+                        <Form.Group controlId="item-type">
+                            <Form.Label className="w-40">Type</Form.Label>
+                            <Form.Text className="w-120 font-bold text-base">{descriptor.label}</Form.Text>
+                        </Form.Group>
+                        {descriptor.Fields(fieldsProps)}
+                        <ConditionForm type={type} hasIterations={descriptor.hasIterations} {...fieldsProps} />
+                    </Form.Stack>
+                </Form>
+            </ErrorsContext.Provider>
         </RequiredFieldsContext.Provider>
     )
 }
