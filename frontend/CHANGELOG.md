@@ -182,8 +182,9 @@ Initial release
 
 - `Added` Remarks can now be added to each system.
 
-## 1.1.25 2026-12-22
+## 1.1.25 2026-12-25
 
 - `Added` Slider to enhance the beat volume.
 - `Changed` User can now specify the position of system remarks in the PDF export.
 - `Fixed` Execution item form: fixed incorrect field validation warnings.
+- `Changed` Focus now uses gain components for instrument volumes instead of velocity.
