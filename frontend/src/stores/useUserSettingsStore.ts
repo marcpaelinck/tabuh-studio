@@ -3,7 +3,7 @@ import type { KeyboardType } from '@tabuhstudio/shared/types/keymap'
 import type { Dispatch } from 'react'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { defaultKempliVolume } from '../config/config'
+import { defaultDimVolume, defaultKempliVolume } from '../config/config'
 import type { PlaybackCursorStyle } from '../typing/animation'
 import type { ExtendedOption, ScoreInfo } from '../typing/interface'
 import { idbStorage } from './idbStorage'
@@ -24,6 +24,8 @@ export interface UserSelections {
     selectedSpeedOption: ExtendedOption<number>
     /** Kempli (beat-instrument) playback volume as a 0–100 level; 50 = positionConfigs default. */
     kempliVolume: number
+    /** Background (dimmed-instrument) volume as a 0–100 level; see dimLevelToDb. */
+    dimVolume: number
     selectedPanggulOption: ExtendedOption<Position[]>
     selectedCursorStyle: PlaybackCursorStyle
     mainView: MainView
@@ -39,6 +41,7 @@ export interface UserSelections {
     setSelectedFocusOption: Dispatch<ExtendedOption<Position[]>>
     setSelectedSpeedOption: Dispatch<ExtendedOption<number>>
     setKempliVolume: Dispatch<number>
+    setDimVolume: Dispatch<number>
     setSelectedPanggulOption: Dispatch<ExtendedOption<Position[]>>
     setSelectedCursorStyle: Dispatch<PlaybackCursorStyle>
     setMainView: Dispatch<MainView>
@@ -60,6 +63,7 @@ export const useUserSelectionStore = create<UserSelections>()(
             selectedFocusOption: focusDefaultOption,
             selectedSpeedOption: speedDefaultOption,
             kempliVolume: defaultKempliVolume,
+            dimVolume: defaultDimVolume,
             selectedPanggulOption: panggulDefaultOption,
             selectedCursorStyle: 'Beat' as PlaybackCursorStyle,
             editorView: 'compact' as EditorView,
@@ -74,6 +78,7 @@ export const useUserSelectionStore = create<UserSelections>()(
                 set(() => ({ selectedFocusOption: option })),
             setSelectedSpeedOption: (option: ExtendedOption<number>) => set(() => ({ selectedSpeedOption: option })),
             setKempliVolume: (level: number) => set(() => ({ kempliVolume: level })),
+            setDimVolume: (level: number) => set(() => ({ dimVolume: level })),
             setSelectedPanggulOption: (option: ExtendedOption<Position[]>) =>
                 set(() => ({ selectedPanggulOption: option })),
             setSelectedCursorStyle: (option: PlaybackCursorStyle) => set(() => ({ selectedCursorStyle: option })),
@@ -92,6 +97,7 @@ export const useUserSelectionStore = create<UserSelections>()(
                 selectedFocusOption: s.selectedFocusOption,
                 selectedSpeedOption: s.selectedSpeedOption,
                 kempliVolume: s.kempliVolume,
+                dimVolume: s.dimVolume,
                 selectedPanggulOption: s.selectedPanggulOption,
                 selectedCursorStyle: s.selectedCursorStyle,
                 mainView: s.mainView,

@@ -152,6 +152,25 @@ be written by two independent effects that clobber each other.
   an instant set; panggul semantics unchanged; MIDI/PDF unaffected (they derive from notation).
 - `dimRateNonFocusedInstruments` is now unused by playback but left exported in `config.ts`.
 
+## Background-volume slider (user-adjustable dim level)
+
+The fixed dim level is now a live, persisted setting with a slider in the animation window.
+
+- `config.ts`: `FOCUS_DIM_DB` was **renamed `DEFAULT_DIM_DB`** (it is now only the slider's default).
+  `DIM_FLOOR_DB = -20`; `dimLevelToDb(level)` maps 0→-20 dB (very faint) … 100→0 dB (as loud as the
+  focused instruments); `defaultDimVolume` is the level reproducing `DEFAULT_DIM_DB` (with the -10 dB
+  default and -20 dB floor it lands at the slider's midpoint, 50%). `focusGainDb` gained
+  a `dimDb` parameter and returns it for non-focused positions (always-focus kempli/gongs are still
+  unaffected — they return `FOCUS_NOCHANGE_DB`).
+- `useUserSettingsStore.ts`: `dimVolume` (0–100, default `defaultDimVolume`) + `setDimVolume`, persisted
+  via `partialize` (so the user's last setting is retained across focus changes and reloads).
+- `useInstruments.ts`: the focus effect computes `dimDb = dimLevelToDb(dimVolume)`, passes it to
+  `focusGainDb`, and keys on `dimVolume` — so moving the slider `rampTo`s all background nodes live.
+- `Animation.tsx`: a **"background volume"** rsuite `Slider` in the controls `HStack` (next to the notation
+  toggle and panggul selector), bound to `dimVolume`/`setDimVolume`. Because that whole controls block only
+  renders when a focus is selected, the slider is implicitly unavailable when focus is off; it serves both
+  the desktop and mobile layouts (same component).
+
 ## Verification
 
 `npx tsc -b` clean (filtering the pre-existing `basetypes.ts` errors). Build/run locally to check the

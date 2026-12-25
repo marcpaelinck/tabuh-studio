@@ -1,6 +1,6 @@
 import type { Dispatch, JSX, RefObject } from 'react'
 import { Activity, useEffect, useMemo, useRef, useState } from 'react'
-import { Grid, HStack, Row, SelectPicker, Toggle } from 'rsuite'
+import { Grid, HStack, Row, SelectPicker, Slider, Text, Toggle } from 'rsuite'
 import 'rsuite/Toggle/styles/index.css'
 import { theme } from '../../config/config'
 import type { AnimationData, NotationParagraph, SVGInfo } from '../../typing/animation'
@@ -68,7 +68,9 @@ export function Animation({ notationElement, appAppearance, setSVGInfo }: Animat
         selectedPanggulOption,
         setSelectedPanggulOption,
         notationVisible,
-        setNotationVisible
+        setNotationVisible,
+        dimVolume,
+        setDimVolume
     } = useUserSelectionStore()
 
     useEffect(() => debug(`SELECTED PANGGUL: ${JSON.stringify(selectedPanggulOption)}`), [selectedPanggulOption])
@@ -184,7 +186,7 @@ export function Animation({ notationElement, appAppearance, setSVGInfo }: Animat
                 style={{ marginInline: 'revert' }}
                 className={`min-w-0 ${mobile ? 'flex flex-col flex-1 min-h-0' : ''}`}>
                 <Row id="animation-toggles-row" gutter={10} className="p-1 min-w-0">
-                    <HStack className="w-full" justifyContent="center">
+                    <HStack wrap className="w-full" justifyContent="center">
                         <span data-tour="notation-toggle">
                             <Toggle
                                 id="notation toggle"
@@ -215,6 +217,15 @@ export function Animation({ notationElement, appAppearance, setSVGInfo }: Animat
                                 />
                             </span>
                         }
+                        {/* Background (dimmed-instrument) volume. Only shown here, where the whole
+                            controls block renders only when a focus is selected — so it is implicitly
+                            unavailable when focus is off. */}
+                        <span data-tour="background-volume" className="flex items-center gap-2 pl-2">
+                            <Text className="text-(--rs-text-secondary) whitespace-nowrap">background volume:</Text>
+                            <div style={{ width: 120 }}>
+                                <Slider min={0} max={100} step={5} value={dimVolume} onChange={setDimVolume} />
+                            </div>
+                        </span>
                     </HStack>
                 </Row>
                 <Row id="notation-area-row" className="p-2 min-w-0">

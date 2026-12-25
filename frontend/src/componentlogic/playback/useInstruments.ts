@@ -5,6 +5,7 @@ import * as Tone from 'tone'
 import {
     AVERAGE_ATTACK_DELAY,
     baseNoteSubdivision,
+    dimLevelToDb,
     focusGainDb,
     kempliLevelToDb,
     NOTES,
@@ -150,7 +151,7 @@ export const useInstruments = (outroTime: number = playerOutroTime) => {
     const beatPosition = useScoreStore((s) => s.beatPosition)
     const { samplers, volumes } = useMemo(() => createSamplers(), [])
 
-    const { selectedFocusOption, selectedPanggulOption, kempliVolume } = useUserSelectionStore()
+    const { selectedFocusOption, selectedPanggulOption, kempliVolume, dimVolume } = useUserSelectionStore()
 
     // Apply the per-position focus gain (dim / boost / unchanged) live, plus the kempli volume on the
     // beat position's node. A Tone.Volume `volume` is an AudioParam, so `rampTo` takes effect
@@ -159,13 +160,14 @@ export const useInstruments = (outroTime: number = playerOutroTime) => {
     useEffect(() => {
         const focus = selectedFocusOption.objValue
         const panggul = selectedPanggulOption.objValue
+        const dimDb = dimLevelToDb(dimVolume)
         for (const position of Object.keys(volumes)) {
             const pos = position as Position
-            let db = focusGainDb(pos, focus, panggul)
+            let db = focusGainDb(pos, focus, panggul, dimDb)
             if (pos === beatPosition) db += kempliLevelToDb(kempliVolume)
             volumes[position].volume.rampTo(db, 0.02)
         }
-    }, [selectedFocusOption, selectedPanggulOption, kempliVolume, beatPosition, volumes])
+    }, [selectedFocusOption, selectedPanggulOption, kempliVolume, dimVolume, beatPosition, volumes])
 
     const instrumentSamplers: InstrumentSamplers = useMemo(() => {
         return Object.fromEntries(
