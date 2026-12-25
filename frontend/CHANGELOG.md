@@ -185,6 +185,7 @@ Initial release
 ## 1.1.25 2026-12-25
 
 - `Added` Slider to enhance the beat volume.
+- `Added` Slider to modify the volume of dimmed instruments when focus is selected.
 - `Changed` User can now specify the position of system remarks in the PDF export.
-- `Fixed` Execution item form: fixed incorrect field validation warnings.
 - `Changed` Focus now uses gain components for instrument volumes instead of velocity.
+- `Fixed` Execution item form: fixed incorrect field validation warnings.
