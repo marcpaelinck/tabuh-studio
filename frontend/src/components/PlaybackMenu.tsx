@@ -25,7 +25,7 @@ export default function PlaybackMenu({ focusMenuItems, speedMenuItems }: PlayerM
     return (
         <div className="selectors flex flex-wrap" data-tour="playback-menu">
             <Stack direction={{ xs: 'column', sm: 'row' }}>
-                <Tip tip="The instrument that is animated during playback">
+                <Tip tip="The instrument that is animated during playback" placement="left">
                     <span data-tour="pb-focus" className="inline-block">
                         <SelectPicker
                             id="focusselector"
@@ -40,7 +40,7 @@ export default function PlaybackMenu({ focusMenuItems, speedMenuItems }: PlayerM
                         />
                     </span>
                 </Tip>
-                <Tip tip="Playback speed">
+                <Tip tip="Playback speed" placement="left">
                     <span data-tour="pb-speed" className="inline-block">
                         <SelectPicker
                             id="speedselector"
