@@ -1,7 +1,8 @@
 # TODO / design — focus dimming/boosting via per-instrument volume nodes
 
-**Status:** Design only, not implemented. Goal: replace the current **velocity-based** focus dimming with
-a per-instrument **`Tone.Volume`** node (gain in dB), so a non-focused instrument can be attenuated **and**
+**Status:** **IMPLEMENTED.** The design below is kept for context; the "Implementation — as built"
+section at the end is authoritative. Goal: replace the current **velocity-based** focus dimming with a
+per-instrument **`Tone.Volume`** node (gain in dB), so a non-focused instrument can be attenuated **and**
 a focused instrument can be **boosted past its default volume** — the same mechanism just introduced for
 the kempli volume.
 
@@ -123,3 +124,36 @@ be written by two independent effects that clobber each other.
    active, defines the "focused" set).
 6. **MIDI export** — focus dimming is playback-only; confirm the MIDI/PDF paths are unaffected (they derive
    from notation, not these nodes).
+
+---
+
+# Implementation — as built
+
+- **Per-position gain nodes** (`useInstruments.ts`): `createSamplers()` now builds one `new Tone.Volume(0)`
+  per position and splices it into that position's chain (`sampler → volume → destination`), returning
+  `{ samplers, volumes }`. The old single module-level `beatVolume` is gone. Samplers are built once
+  (`useMemo([])`) — they no longer rebuild on `beatPosition` change, since the beat-specific (kempli) part
+  is applied by the effect below rather than by the chain.
+- **Three-level gain** (`config.ts`): `focusGainDb(position, currentFocus, activePanggul)` returns one of
+  `FOCUS_DIM_DB` (−14, non-focused), `FOCUS_BOOST_DB` (0 by default — raise to boost the focused
+  instrument past its default), or `FOCUS_NOCHANGE_DB` (0 — always-focus positions, or when no focus is
+  selected). It mirrors the original dim predicate (panggul, when active, defines the focused set).
+- **Live application** (`useInstruments.ts`): a single effect keyed on
+  `[selectedFocusOption, selectedPanggulOption, kempliVolume, beatPosition, volumes]` loops every position
+  and sets `volumes[pos].volume.rampTo(db, 0.02)`, where `db = focusGainDb(pos, …)` plus
+  `kempliLevelToDb(kempliVolume)` on the beat position only. One writer per node (no clobbering), and the
+  short ramp avoids zipper clicks on a mid-sustain focus change.
+- **Velocity scaling removed**: `createInstrument().play` no longer takes `focusRef`/`panggulRef` or
+  multiplies by `dimValue`; it triggers at plain `params.velocity` (musical dynamics only). `playInstrument`
+  and the `InstrumentSampler.play` type were simplified accordingly.
+- **Decisions**: dim depth kept at −14 dB (≈ the old 0.2 velocity); boost is a fixed `config` constant
+  (`FOCUS_BOOST_DB`, default 0) rather than a slider — a user-facing focus-boost slider can reuse the
+  kempli-slider pattern later; beat-node reconciliation uses the single all-positions effect; `rampTo` over
+  an instant set; panggul semantics unchanged; MIDI/PDF unaffected (they derive from notation).
+- `dimRateNonFocusedInstruments` is now unused by playback but left exported in `config.ts`.
+
+## Verification
+
+`npx tsc -b` clean (filtering the pre-existing `basetypes.ts` errors). Build/run locally to check the
+focus dim/boost by ear; the Rolldown native-binary limitation prevents the bundler from running in the
+sandbox.

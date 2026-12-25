@@ -1,3 +1,4 @@
+import type { Position } from '@tabuhstudio/shared'
 import type { MutingType, ToneType } from '@tabuhstudio/shared/types/basetypes'
 import type { BPM, Subdivision } from 'tone/build/esm/core/type/Units'
 import type { DynamicsValue } from '../typing/execution'
@@ -68,6 +69,25 @@ export const baseNoteValue: number = 16 // BaseNoteValue is the time unit in whi
 export const baseNoteSubdivision: Subdivision = '16n'
 export const SOUNDS_FOLDER = 'sounds/'
 export const alwaysFocusPositions = ['KEMPLI', 'GONGS']
+
+// Focus volume (dB) applied per position via its Tone.Volume node (see useInstruments).
+// Three outcomes: a non-focused instrument is dimmed, a focused one may be boosted past its default,
+// and always-focus positions (kempli, gongs) or "no focus selected" stay unchanged.
+export const FOCUS_DIM_DB = -5 // ≈ today's 0.2 velocity (20*log10(0.2) ≈ -14 dB)
+export const FOCUS_NOCHANGE_DB = 0 // always-focus positions, or when no focus is selected
+export const FOCUS_BOOST_DB = 3 // raise (e.g. +6) to enhance the focused instrument past its default
+
+/** The focus gain (dB) for a position given the current focus / panggul selections. Mirrors the
+ *  original dim predicate: no focus → all unchanged; a position is "focused" if it is in the active
+ *  panggul (when one is selected) or in the focus set; always-focus positions are never dimmed. */
+export function focusGainDb(position: Position, currentFocus: Position[], activePanggul: Position[]): number {
+    if (currentFocus.length === 0) return FOCUS_NOCHANGE_DB
+    if (alwaysFocusPositions.includes(position)) return FOCUS_NOCHANGE_DB
+    const focused =
+        (activePanggul.length > 0 && activePanggul.includes(position)) ||
+        (activePanggul.length === 0 && currentFocus.includes(position))
+    return focused ? FOCUS_BOOST_DB : FOCUS_DIM_DB
+}
 
 // Check if the set of sample files is complete
 export const doSanityCheck = false
