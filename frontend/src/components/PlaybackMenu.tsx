@@ -31,7 +31,7 @@ export default function PlaybackMenu({ focusMenuItems, speedMenuItems }: PlayerM
                             id="focusselector"
                             searchable={false}
                             cleanable={false}
-                            label="focus:"
+                            label="focus"
                             data={focusMenuItems}
                             value={selectedFocusOption.value}
                             onSelect={(value, item) => {
@@ -46,7 +46,7 @@ export default function PlaybackMenu({ focusMenuItems, speedMenuItems }: PlayerM
                             id="speedselector"
                             searchable={false}
                             cleanable={false}
-                            label="speed:"
+                            label="speed"
                             data={speedMenuItems}
                             value={selectedSpeedOption.value}
                             onSelect={(value, item) => {
@@ -55,11 +55,11 @@ export default function PlaybackMenu({ focusMenuItems, speedMenuItems }: PlayerM
                         />
                     </span>
                 </Tip>
-                <Tip tip={`Kempli amplification (+0dB...+${MAX_KEMPLI_AMPLIFICATION_IN_DB}dB)`}>
+                <Tip tip={`Beat amplification (+0dB...+${MAX_KEMPLI_AMPLIFICATION_IN_DB}dB)`}>
                     <HStack
                         data-tour="pb-kempli"
                         className="pl-2 pr-3 rs-picker-toggle rs-btn bg-white border border-solid border-(--rs-border-primary)">
-                        <Text className="text-(--rs-text-secondary)">kempli:</Text>
+                        <Text className="text-(--rs-text-secondary)">beat🔉︎</Text>
                         <div style={{ width: 96 }}>
                             <Slider min={0} max={100} step={5} value={kempliVolume} onChange={setKempliVolume} />
                         </div>
@@ -69,7 +69,7 @@ export default function PlaybackMenu({ focusMenuItems, speedMenuItems }: PlayerM
                     <HStack
                         data-tour="pb-cursor"
                         className="pl-2 pr-2 rs-picker-toggle rs-btn bg-white border border-solid border-(--rs-border-primary)">
-                        <Text className="text-(--rs-text-secondary)">cursor:</Text>
+                        <Text className="text-(--rs-text-secondary)">cursor</Text>
                         <RadioGroup
                             name="radio-group-controlled"
                             inline
